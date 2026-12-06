@@ -1,5 +1,5 @@
 name: gopeed
-description: "A new Flutter project."
+description: "The Gopeed download manager for desktop, mobile, and web."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
@@ -16,10 +16,11 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.0.0-beta.4+4
+version: 2.0.0+5
 
 environment:
   sdk: ^3.11.4
+  flutter: ">=3.41.6"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -89,28 +90,39 @@ dependency_overrides:
   flutter_inappwebview:
     git:
       url: https://github.com/GopeedLab/flutter_inappwebview.git
-      ref: d579215760e1c1e58a4ff7601a6055b5e6adf8e8
+      ref: 0b96308862b7068ea49d871cff82723500f5762c
       path: flutter_inappwebview
   flutter_inappwebview_platform_interface:
     git:
       url: https://github.com/GopeedLab/flutter_inappwebview.git
-      ref: d579215760e1c1e58a4ff7601a6055b5e6adf8e8
+      ref: 0b96308862b7068ea49d871cff82723500f5762c
       path: flutter_inappwebview_platform_interface
   flutter_inappwebview_macos:
     git:
       url: https://github.com/GopeedLab/flutter_inappwebview.git
-      ref: d579215760e1c1e58a4ff7601a6055b5e6adf8e8
+      ref: 0b96308862b7068ea49d871cff82723500f5762c
       path: flutter_inappwebview_macos
   flutter_inappwebview_ios:
     git:
       url: https://github.com/GopeedLab/flutter_inappwebview.git
-      ref: d579215760e1c1e58a4ff7601a6055b5e6adf8e8
+      ref: 0b96308862b7068ea49d871cff82723500f5762c
       path: flutter_inappwebview_ios
   flutter_inappwebview_android:
     git:
       url: https://github.com/GopeedLab/flutter_inappwebview.git
-      ref: d579215760e1c1e58a4ff7601a6055b5e6adf8e8
+      ref: 0b96308862b7068ea49d871cff82723500f5762c
       path: flutter_inappwebview_android
+  # The Windows plugin crashes deterministically on some Windows machines
+  # during webview creation (MSVCP140 access violation, upstream
+  # flutter-inappwebview#2752/#2840), and the Windows webview runtime is
+  # disabled in app code. The fork strips the windows platform registration
+  # so Windows builds skip the native plugin entirely; re-add the override
+  # once upstream fixes the crash.
+  flutter_inappwebview_windows:
+    git:
+      url: https://github.com/GopeedLab/flutter_inappwebview.git
+      ref: 0b96308862b7068ea49d871cff82723500f5762c
+      path: flutter_inappwebview_windows
   # Prevent a native Windows crash when the push notification service is unavailable.
   # Keep this fork until https://github.com/MaikuB/flutter_local_notifications/pull/2813 is merged and released.
   flutter_local_notifications:
@@ -215,7 +227,14 @@ flutter:
 flutter_launcher_icons:
   image_path: "assets/icon/icon_1024.png"
   android: true
+  adaptive_icon_background: "#5DC76C"
+  adaptive_icon_foreground: "assets/icon/icon_android_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/icon_android_foreground.png"
+  # The foreground artwork already fits inside the adaptive icon safe area.
+  adaptive_icon_foreground_inset: 0
   ios: true
+  # iOS crops the square artwork to the system icon shape.
+  image_path_ios: "assets/icon/icon_ios_1024.png"
   remove_alpha_ios: true
   web:
     generate: true
