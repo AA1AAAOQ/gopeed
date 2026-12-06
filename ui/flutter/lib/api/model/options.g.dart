@@ -45,8 +45,6 @@ Map<String, dynamic> _$ChecksumOptionToJson(ChecksumOption instance) =>
 OptsExtraHttp _$OptsExtraHttpFromJson(Map<String, dynamic> json) =>
     OptsExtraHttp(
       connections: (json['connections'] as num?)?.toInt() ?? 0,
-      autoTorrent: json['autoTorrent'] as bool?,
-      deleteTorrentAfterDownload: json['deleteTorrentAfterDownload'] as bool?,
       autoExtract: json['autoExtract'] as bool?,
       archivePassword: json['archivePassword'] as String? ?? '',
       deleteAfterExtract: json['deleteAfterExtract'] as bool? ?? false,
@@ -58,8 +56,6 @@ OptsExtraHttp _$OptsExtraHttpFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$OptsExtraHttpToJson(OptsExtraHttp instance) =>
     <String, dynamic>{
       'connections': instance.connections,
-      'autoTorrent': ?instance.autoTorrent,
-      'deleteTorrentAfterDownload': ?instance.deleteTorrentAfterDownload,
       'autoExtract': ?instance.autoExtract,
       'archivePassword': instance.archivePassword,
       'deleteAfterExtract': instance.deleteAfterExtract,
