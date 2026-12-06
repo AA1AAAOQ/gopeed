@@ -26,7 +26,7 @@ class _PeerTableState extends State<PeerTable> {
   static const _headerHeight = 40.0;
   static const _rowHeight = 38.0;
 
-  static const _tableWidth = 870;
+  static const double _tableWidth = 870;
 
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
