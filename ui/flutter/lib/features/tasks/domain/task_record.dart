@@ -13,8 +13,6 @@ enum TaskStatus { downloading, completed, paused, failed }
 enum TaskAssetType {
   file,
   folder,
-  torrentFolder,
-  torrent,
   ed2k,
   installer,
   androidPackage,
@@ -465,8 +463,6 @@ IconData taskFileTypeIcon(String name, {bool isFolder = false, api_task.Protocol
   return switch (_assetType(name, isFolder: isFolder, protocol: protocol)) {
     TaskAssetType.file => GopeedIcons.file,
     TaskAssetType.folder => GopeedIcons.folder,
-    TaskAssetType.torrentFolder => GopeedIcons.folderBt,
-    TaskAssetType.torrent => GopeedIcons.protocolBt,
     TaskAssetType.ed2k => GopeedIcons.protocolEd2k,
     TaskAssetType.installer => GopeedIcons.fileInstaller,
     TaskAssetType.androidPackage => GopeedIcons.fileAndroid,
@@ -491,11 +487,10 @@ IconData taskFileTypeIcon(String name, {bool isFolder = false, api_task.Protocol
 
 TaskAssetType _assetType(String name, {required bool isFolder, required api_task.Protocol? protocol}) {
   if (isFolder) {
-    return protocol == api_task.Protocol.bt ? TaskAssetType.torrentFolder : TaskAssetType.folder;
+    return TaskAssetType.folder;
   }
 
   final extension = _fileExtension(name);
-  if (extension == 'torrent') return TaskAssetType.torrent;
   if (_installerExtensions.contains(extension)) return TaskAssetType.installer;
   if (_androidPackageExtensions.contains(extension)) return TaskAssetType.androidPackage;
   if (_iosPackageExtensions.contains(extension)) return TaskAssetType.iosPackage;
@@ -516,9 +511,9 @@ TaskAssetType _assetType(String name, {required bool isFolder, required api_task
   if (_databaseExtensions.contains(extension)) return TaskAssetType.database;
 
   return switch (protocol) {
-    api_task.Protocol.bt => TaskAssetType.torrent,
     api_task.Protocol.ed2k => TaskAssetType.ed2k,
-    api_task.Protocol.hls || api_task.Protocol.http || api_task.Protocol.ftp || null => TaskAssetType.file,
+    api_task.Protocol.bt || api_task.Protocol.hls || api_task.Protocol.http || api_task.Protocol.ftp || null =>
+      TaskAssetType.file,
   };
 }
 

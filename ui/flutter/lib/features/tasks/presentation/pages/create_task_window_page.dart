@@ -1,9 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart' as multi_window;
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart'
     show Clipboard, FilteringTextInputFormatter, TextInputAction, TextInputType, TextInputFormatter;
@@ -76,7 +73,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   final _proxyUsernameController = TextEditingController();
   final _proxyPasswordController = TextEditingController();
   final _httpHeadersController = AppHttpHeadersController(defaultNames: const ['User-Agent', 'Cookie', 'Referer']);
-  final _trackersController = TextEditingController();
   final _archivePasswordController = TextEditingController();
   final _checksumHashController = TextEditingController();
   final _formScrollController = ScrollController();
@@ -90,8 +86,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   String _proxyScheme = 'http';
   String _checksumAlgorithm = 'md5';
   bool _skipVerifyCert = false;
-  bool? _autoTorrent;
-  bool? _deleteTorrentAfterDownload;
   bool? _autoExtract;
   bool _deleteAfterExtract = false;
   String _ftpTls = _ftpTlsNone;
@@ -102,12 +96,10 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   bool _showAdvanced = false;
   int _advancedScrollRequest = 0;
   bool _directDownload = false;
-  int _protocolTab = 0;
   bool _creating = false;
   final Map<String, int> _completedSubmissionCounts = {};
   int _createSession = 0;
-  bool _draggingTorrent = false;
-  bool _asDefaultPath = false;
+    bool _asDefaultPath = false;
   String _configuredDownloadDirectory = '';
 
   /// Index into `_downloadCategories` as filtered by `_loadDefaults`
@@ -145,7 +137,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
     }
   }
 
-  String _fileDataUri = '';
   bool _programmaticUrlChange = false;
   String _lastUrlText = '';
 
@@ -199,7 +190,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
     _proxyUsernameController.dispose();
     _proxyPasswordController.dispose();
     _httpHeadersController.dispose();
-    _trackersController.dispose();
     _archivePasswordController.dispose();
     _checksumHashController.dispose();
     _formScrollController.dispose();
@@ -250,18 +240,13 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
       _initialSize = 0;
       _lastUrlText = urlText;
       _renameController.clear();
-      if (!_programmaticUrlChange && _fileDataUri.isNotEmpty) {
-        _fileDataUri = '';
-      }
       if (_inputUrls().length > 1) {
         _checksumHashController.clear();
         _checksumAlgorithm = 'md5';
       }
     }
-    _recognizeMagnetUri(urlText.trim());
     _refreshFtpLinks();
   }
-
   /// Shows the FTP options (the 32-connection limit and the TLS select) only
   /// while the input contains FTP links.
   void _refreshFtpLinks() {
@@ -291,14 +276,11 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
       _checksumAlgorithm = 'md5';
       _checksumHashController.clear();
       if (req?.url.isNotEmpty == true) {
-        _fileDataUri = '';
         _renameController.clear();
         _httpMethod = 'GET';
         _httpBody = '';
         _replaceHttpHeaders(const {'User-Agent': '', 'Cookie': '', 'Referer': ''});
-        _trackersController.clear();
         _ftpTls = _ftpTlsNone;
-        _protocolTab = 0;
         _urlController.text = req!.url;
         _initialRawUrl = req.rawUrl;
         _initialLabels = req.labels == null ? null : Map<String, String>.of(req.labels!);
@@ -313,13 +295,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
               if (extra.header.isNotEmpty) {
                 _replaceHttpHeaders(extra.header);
               }
-            }
-            break;
-          case _TaskProtocol.bt:
-            _protocolTab = 1;
-            if (req.extra is Map) {
-              final extra = ReqExtraBt.fromJson(Map<String, dynamic>.from(req.extra! as Map));
-              _trackersController.text = extra.trackers.join('\n');
             }
             break;
           case _TaskProtocol.ftp:
@@ -350,8 +325,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
         if (extra.connections > 0) {
           _connectionsController.text = extra.connections.toString();
         }
-        _autoTorrent = extra.autoTorrent;
-        _deleteTorrentAfterDownload = extra.deleteTorrentAfterDownload;
         _autoExtract = extra.autoExtract;
         _archivePasswordController.text = extra.archivePassword;
         _deleteAfterExtract = extra.deleteAfterExtract;
@@ -436,58 +409,31 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
                     AppFormRow(
                       direction: stacked ? Axis.vertical : Axis.horizontal,
                       label: context.l10n.downloadLink,
-                      child: DropTarget(
-                        enable: !_creating,
-                        onDragEntered: (_) => _setDraggingTorrent(true),
-                        onDragExited: (_) => _setDraggingTorrent(false),
-                        onDragDone: (details) {
-                          _setDraggingTorrent(false);
-                          unawaited(_handleDroppedTorrent(details));
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(AppDesignTokens.controlRadius),
-                            border: _draggingTorrent ? Border.all(color: palette.brand, width: 2) : null,
-                            color: _draggingTorrent ? palette.filterActiveBg : null,
+                      child: Stack(
+                        children: [
+                          SizedBox(
+                            height: 120,
+                            child: AppTextField(
+                              key: const ValueKey('create-task-url-input'),
+                              controller: _urlController,
+                              hintText: context.l10n.pasteDownloadLinks,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                              maxLines: null,
+                              minLines: null,
+                              expands: true,
+                              textAlignVertical: TextAlignVertical.top,
+                              filled: true,
+                              border: Border.all(color: palette.border),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
-                          child: Stack(
-                            children: [
-                              SizedBox(
-                                height: 120,
-                                child: AppTextField(
-                                  key: const ValueKey('create-task-url-input'),
-                                  controller: _urlController,
-                                  hintText: context.l10n.pasteDownloadLinks,
-                                  keyboardType: TextInputType.multiline,
-                                  textInputAction: TextInputAction.newline,
-                                  maxLines: null,
-                                  minLines: null,
-                                  expands: true,
-                                  textAlignVertical: TextAlignVertical.top,
-                                  filled: true,
-                                  border: Border.all(
-                                    color: _draggingTorrent ? palette.brand : palette.border,
-                                    width: _draggingTorrent ? 0 : 1,
-                                  ),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                              Positioned(
-                                right: 8,
-                                bottom: 8,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _MiniInputAction(icon: Icons.folder_open_outlined, onPressed: _pickTorrentFile),
-                                    const SizedBox(width: 6),
-                                    _MiniInputAction(icon: Icons.history, onPressed: _showCreateHistory),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          Positioned(
+                            right: 8,
+                            bottom: 8,
+                            child: _MiniInputAction(icon: Icons.history, onPressed: _showCreateHistory),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -706,151 +652,82 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
                             const SizedBox(height: 16),
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  color: palette.surfaceSoft,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: palette.border),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _SegmentButton(
-                                      label: 'HTTP',
-                                      active: _protocolTab == 0,
-                                      onTap: () => setState(() => _protocolTab = 0),
-                                    ),
-                                    _SegmentButton(
-                                      label: 'BitTorrent',
-                                      active: _protocolTab == 1,
-                                      onTap: () => setState(() => _protocolTab = 1),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            if (_protocolTab == 0) ...[
-                              AppHttpHeadersEditor(
+                              child: AppHttpHeadersEditor(
                                 controller: _httpHeadersController,
                                 stacked: stacked,
                                 label: context.l10n.httpHeader,
                                 keyPrefix: 'create-task-http-header',
                               ),
-                              const SizedBox(height: 14),
+                            ),
+                            const SizedBox(height: 14),
+                            AppFormRow(
+                              direction: stacked ? Axis.vertical : Axis.horizontal,
+                              label: context.l10n.skipVerifyCert,
+                              child: _OptionSwitch(
+                                key: const ValueKey('create-task-skip-verify-cert'),
+                                value: _skipVerifyCert,
+                                onChanged: (value) => setState(() => _skipVerifyCert = value),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            AppFormRow(
+                              direction: stacked ? Axis.vertical : Axis.horizontal,
+                              label: context.l10n.autoExtract,
+                              child: _OptionSwitch(
+                                key: const ValueKey('create-task-auto-extract'),
+                                value: _autoExtract ?? false,
+                                onChanged: (value) => setState(() => _autoExtract = value),
+                              ),
+                            ),
+                            if (_autoExtract == true) ...[
+                              const SizedBox(height: 12),
                               AppFormRow(
                                 direction: stacked ? Axis.vertical : Axis.horizontal,
-                                label: context.l10n.skipVerifyCert,
-                                child: _OptionSwitch(
-                                  key: const ValueKey('create-task-skip-verify-cert'),
-                                  value: _skipVerifyCert,
-                                  onChanged: (value) => setState(() => _skipVerifyCert = value),
+                                label: context.l10n.archivePassword,
+                                child: _WindowTextField(
+                                  key: const ValueKey('create-task-archive-password'),
+                                  controller: _archivePasswordController,
+                                  hintText: context.l10n.archivePasswordHint,
+                                  obscureText: true,
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               AppFormRow(
                                 direction: stacked ? Axis.vertical : Axis.horizontal,
-                                label: context.l10n.autoTorrentEnable,
+                                label: context.l10n.deleteAfterExtract,
                                 child: _OptionSwitch(
-                                  key: const ValueKey('create-task-auto-torrent'),
-                                  value: _autoTorrent ?? false,
-                                  onChanged: (value) => setState(() => _autoTorrent = value),
+                                  key: const ValueKey('create-task-delete-after-extract'),
+                                  value: _deleteAfterExtract,
+                                  onChanged: (value) => setState(() => _deleteAfterExtract = value),
                                 ),
                               ),
-                              if (_autoTorrent == true) ...[
-                                const SizedBox(height: 12),
-                                AppFormRow(
-                                  direction: stacked ? Axis.vertical : Axis.horizontal,
-                                  label: context.l10n.autoTorrentDeleteAfterDownload,
-                                  child: _OptionSwitch(
-                                    key: const ValueKey('create-task-delete-torrent'),
-                                    value: _deleteTorrentAfterDownload ?? false,
-                                    onChanged: (value) => setState(() => _deleteTorrentAfterDownload = value),
-                                  ),
-                                ),
-                              ],
+                            ],
+                            // Checksum verification is HTTP only.
+                            if (_inputUrls().length <= 1 && !_allLinksFtp) ...[
                               const SizedBox(height: 14),
-                              AppFormRow(
+                              AppFormPair(
                                 direction: stacked ? Axis.vertical : Axis.horizontal,
-                                label: context.l10n.autoExtract,
-                                child: _OptionSwitch(
-                                  key: const ValueKey('create-task-auto-extract'),
-                                  value: _autoExtract ?? false,
-                                  onChanged: (value) => setState(() => _autoExtract = value),
+                                firstLabel: context.l10n.checksumAlgorithm,
+                                secondLabel: context.l10n.checksumHash,
+                                firstFlex: 382,
+                                secondFlex: 618,
+                                first: AppChoiceSegmentedControl<String>(
+                                  key: const ValueKey('create-task-checksum-algorithm'),
+                                  showIcons: false,
+                                  value: _checksumAlgorithm,
+                                  buttonKeyPrefix: 'create-task-checksum-algorithm',
+                                  alignment: WrapAlignment.start,
+                                  options: const [
+                                    AppChoiceOption(value: 'md5', label: 'MD5', icon: Icons.tag),
+                                    AppChoiceOption(value: 'sha1', label: 'SHA-1', icon: Icons.tag),
+                                    AppChoiceOption(value: 'sha256', label: 'SHA-256', icon: Icons.tag),
+                                  ],
+                                  onChanged: (value) => setState(() => _checksumAlgorithm = value),
                                 ),
-                              ),
-                              if (_autoExtract == true) ...[
-                                const SizedBox(height: 12),
-                                AppFormRow(
-                                  direction: stacked ? Axis.vertical : Axis.horizontal,
-                                  label: context.l10n.archivePassword,
-                                  child: _WindowTextField(
-                                    key: const ValueKey('create-task-archive-password'),
-                                    controller: _archivePasswordController,
-                                    hintText: context.l10n.archivePasswordHint,
-                                    obscureText: true,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                AppFormRow(
-                                  direction: stacked ? Axis.vertical : Axis.horizontal,
-                                  label: context.l10n.deleteAfterExtract,
-                                  child: _OptionSwitch(
-                                    key: const ValueKey('create-task-delete-after-extract'),
-                                    value: _deleteAfterExtract,
-                                    onChanged: (value) => setState(() => _deleteAfterExtract = value),
-                                  ),
-                                ),
-                              ],
-                              // Checksum verification is HTTP only.
-                              if (_inputUrls().length <= 1 && !_allLinksFtp) ...[
-                                const SizedBox(height: 14),
-                                AppFormPair(
-                                  direction: stacked ? Axis.vertical : Axis.horizontal,
-                                  firstLabel: context.l10n.checksumAlgorithm,
-                                  secondLabel: context.l10n.checksumHash,
-                                  firstFlex: 382,
-                                  secondFlex: 618,
-                                  first: AppChoiceSegmentedControl<String>(
-                                    key: const ValueKey('create-task-checksum-algorithm'),
-                                    showIcons: false,
-                                    value: _checksumAlgorithm,
-                                    buttonKeyPrefix: 'create-task-checksum-algorithm',
-                                    alignment: WrapAlignment.start,
-                                    options: const [
-                                      AppChoiceOption(value: 'md5', label: 'MD5', icon: Icons.tag),
-                                      AppChoiceOption(value: 'sha1', label: 'SHA-1', icon: Icons.tag),
-                                      AppChoiceOption(value: 'sha256', label: 'SHA-256', icon: Icons.tag),
-                                    ],
-                                    onChanged: (value) => setState(() => _checksumAlgorithm = value),
-                                  ),
-                                  second: _WindowTextField(
-                                    key: const ValueKey('create-task-checksum-expected'),
-                                    controller: _checksumHashController,
-                                    hintText: context.l10n.checksumExpectedHint,
-                                  ),
-                                ),
-                              ],
-                            ] else ...[
-                              AppFormRow(
-                                direction: stacked ? Axis.vertical : Axis.horizontal,
-                                label: context.l10n.trackers,
-                                child: SizedBox(
-                                  height: 96,
-                                  child: AppTextField(
-                                    controller: _trackersController,
-                                    hintText: context.l10n.oneTrackerPerLine,
-                                    keyboardType: TextInputType.multiline,
-                                    textInputAction: TextInputAction.newline,
-                                    maxLines: null,
-                                    minLines: null,
-                                    expands: true,
-                                    textAlignVertical: TextAlignVertical.top,
-                                    filled: true,
-                                    border: Border.all(color: palette.border),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
+                                second: _WindowTextField(
+                                  key: const ValueKey('create-task-checksum-expected'),
+                                  controller: _checksumHashController,
+                                  hintText: context.l10n.checksumExpectedHint,
                                 ),
                               ),
                             ],
@@ -978,62 +855,12 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
         return;
       }
       final protocol = _parseProtocol(value);
-      if (protocol != null || _isBtHash(value)) {
-        _setUrlText(_normalizeTaskUrl(value));
+      if (protocol != null) {
+        _setUrlText(value);
       }
     } catch (_) {
       // Clipboard access is best-effort and can be denied on some platforms.
     }
-  }
-
-  Future<void> _pickTorrentFile() async {
-    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['torrent']);
-    if (file == null) return;
-
-    await _applyTorrentFile(name: file.name, filePath: file.path, readBytes: file.readAsBytes);
-  }
-
-  Future<void> _handleDroppedTorrent(DropDoneDetails details) async {
-    if (details.files.isEmpty) {
-      return;
-    }
-    final file = details.files.first;
-    try {
-      await _applyTorrentFile(name: file.name, filePath: file.path, readBytes: () async => file.readAsBytes());
-    } catch (error) {
-      if (mounted) {
-        _showToast(context.l10n.unableReadTorrent(error.toString()));
-      }
-    }
-  }
-
-  Future<void> _applyTorrentFile({
-    required String name,
-    String? filePath,
-    List<int>? bytes,
-    Future<List<int>> Function()? readBytes,
-  }) async {
-    if (!name.toLowerCase().endsWith('.torrent')) {
-      _showToast(context.l10n.torrentOnly);
-      return;
-    }
-
-    if (kIsWeb) {
-      final fileBytes = bytes ?? await readBytes?.call();
-      if (!mounted) return;
-      if (fileBytes == null || fileBytes.isEmpty) {
-        _showToast(context.l10n.torrentDataEmpty);
-        return;
-      }
-      _setUrlText(name, fileDataUri: 'data:application/x-bittorrent;base64,${base64Encode(fileBytes)}');
-      return;
-    }
-
-    if (filePath == null || filePath.isEmpty) {
-      _showToast(context.l10n.torrentPathUnavailable);
-      return;
-    }
-    _setUrlText(filePath);
   }
 
   Future<void> _confirm() async {
@@ -1061,7 +888,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
 
     setState(() {
       _creating = true;
-      _draggingTorrent = false;
     });
     try {
       unawaited(
@@ -1119,16 +945,12 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   List<String> _inputUrls() {
     return Util.textToLines(
       _submitText().trim(),
-    ).map((line) => _normalizeTaskUrl(line.trim())).where((line) => line.isNotEmpty).toList();
+    ).map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
   }
 
-  String _submitText() {
-    return kIsWeb && _fileDataUri.isNotEmpty ? _fileDataUri : _urlController.text.trim();
-  }
+  String _submitText() => _urlController.text.trim();
 
-  String _protocolUrlFor(String url) {
-    return kIsWeb && _fileDataUri.isNotEmpty ? _urlController.text.trim() : url;
-  }
+  String _protocolUrlFor(String url) => url;
 
   Request _buildRequest(String url, {String? protocolUrl}) {
     final protocol = _parseProtocol(protocolUrl ?? url);
@@ -1138,14 +960,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
       case _TaskProtocol.http:
         if (headers.isNotEmpty || _httpMethod != 'GET' || _httpBody.isNotEmpty) {
           extra = ReqExtraHttp(method: _httpMethod, header: headers, body: _httpBody).toJson();
-        }
-        break;
-      case _TaskProtocol.bt:
-        final trackers = Util.textToLines(
-          _trackersController.text,
-        ).map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
-        if (trackers.isNotEmpty) {
-          extra = ReqExtraBt(trackers: trackers).toJson();
         }
         break;
       case _TaskProtocol.ftp:
@@ -1169,7 +983,7 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   }
 
   bool _validateAdvancedOptions() {
-    if (_protocolTab == 0 && _inputUrls().length <= 1 && !_allLinksFtp) {
+    if (_inputUrls().length <= 1 && !_allLinksFtp) {
       final checksumExpected = _checksumHashController.text.trim();
       if (checksumExpected.isNotEmpty) {
         final expectedLen = switch (_checksumAlgorithm.toLowerCase()) {
@@ -1229,12 +1043,9 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
     if (uppercaseUrl.startsWith('HTTP:') || uppercaseUrl.startsWith('HTTPS:')) {
       return _TaskProtocol.http;
     }
-    // Checked before BitTorrent, so ftp://host/file.torrent downloads the file over FTP.
+    // Checked before other schemes, so ftp://host/file.torrent downloads the file over FTP.
     if (uppercaseUrl.startsWith('FTP:') || uppercaseUrl.startsWith('FTPS:') || uppercaseUrl.startsWith('FTPES:')) {
       return _TaskProtocol.ftp;
-    }
-    if (uppercaseUrl.startsWith('MAGNET:') || uppercaseUrl.endsWith('.TORRENT')) {
-      return _TaskProtocol.bt;
     }
     if (uppercaseUrl.startsWith('ED2K:')) {
       return _TaskProtocol.ed2k;
@@ -1244,28 +1055,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
 
   /// Whether [url] is a plain `ftp://` link, the only FTP scheme whose TLS mode is chosen by the user.
   bool _isPlainFtpUrl(String url) => url.trim().toUpperCase().startsWith('FTP:');
-
-  String _normalizeTaskUrl(String url) {
-    if (_isBtHash(url)) {
-      return 'magnet:?xt=urn:btih:$url';
-    }
-    return url;
-  }
-
-  void _recognizeMagnetUri(String text) {
-    if (!_isBtHash(text)) {
-      return;
-    }
-    final uri = _normalizeTaskUrl(text);
-    if (_urlController.text == uri) {
-      return;
-    }
-    _setUrlText(uri);
-  }
-
-  bool _isBtHash(String text) {
-    return text.length == 40 && RegExp(r'^[0-9a-fA-F]+$').hasMatch(text);
-  }
 
   /// Builds the task options for [url]. FTP links get the FTP options, with at
   /// most [_ftpMaxConnections] connections; the checksum is HTTP only.
@@ -1282,8 +1071,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
     if (_parseProtocol(url) == _TaskProtocol.ftp) {
       extra = api_options.OptsExtraFtp(
         connections: connections.clamp(0, _ftpMaxConnections),
-        autoTorrent: _autoTorrent,
-        deleteTorrentAfterDownload: _deleteTorrentAfterDownload,
         autoExtract: _autoExtract,
         archivePassword: _archivePasswordController.text,
         deleteAfterExtract: _deleteAfterExtract,
@@ -1295,8 +1082,6 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
           : null;
       extra = api_options.OptsExtraHttp(
         connections: connections,
-        autoTorrent: _autoTorrent,
-        deleteTorrentAfterDownload: _deleteTorrentAfterDownload,
         autoExtract: _autoExtract,
         archivePassword: _archivePasswordController.text,
         deleteAfterExtract: _deleteAfterExtract,
@@ -1514,34 +1299,14 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
     filterController.dispose();
   }
 
-  void _setUrlText(String value, {String fileDataUri = ''}) {
+  void _setUrlText(String value) {
     _programmaticUrlChange = true;
     _urlController.text = value;
     _urlController.selection = TextSelection.fromPosition(TextPosition(offset: value.length));
     _programmaticUrlChange = false;
-    if (!mounted) {
-      _fileDataUri = fileDataUri;
-      return;
-    }
-    setState(() {
-      _fileDataUri = fileDataUri;
-      if (fileDataUri.isNotEmpty || _parseProtocol(value) == _TaskProtocol.bt) {
-        _protocolTab = 1;
-      }
-    });
-  }
-
-  void _setDraggingTorrent(bool value) {
-    if (!mounted || _draggingTorrent == value) {
-      return;
-    }
-    setState(() => _draggingTorrent = value);
   }
 
   Future<void> _saveCreateHistory(List<String> urls) async {
-    if (kIsWeb && _fileDataUri.isNotEmpty) {
-      return;
-    }
     await ref.read(appStorageServiceProvider).saveCreateHistory(urls);
   }
 
@@ -1571,7 +1336,7 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   }
 }
 
-enum _TaskProtocol { http, bt, ed2k, ftp }
+enum _TaskProtocol { http, ed2k, ftp }
 
 /// Chooses how a plain `ftp://` link is encrypted. The values are the
 /// `tls` option of an FTP task.
@@ -1956,38 +1721,6 @@ class _MiniInputAction extends StatelessWidget {
       density: ButtonDensity.icon,
       onPressed: onPressed,
       child: Icon(icon, size: 14, color: palette.textSecondary),
-    );
-  }
-}
-
-class _SegmentButton extends StatelessWidget {
-  const _SegmentButton({required this.label, required this.active, required this.onTap});
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? palette.cardBg : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? palette.textPrimary : palette.textSecondary,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
     );
   }
 }

@@ -19,7 +19,7 @@ import (
 
 const developmentVersion = "dev"
 
-const serverInstructions = "Gopeed is a download manager for HTTP, HTTPS, BitTorrent, magnet, and ED2K resources. " +
+const serverInstructions = "Gopeed is a download manager for HTTP, HTTPS, and ED2K resources. " +
 	"When the user asks to download a resource and provides a supported URL or URI, use create_task. " +
 	"Use resolve_task first when the user needs resource metadata or wants to select files before creating the task. " +
 	"If the user has not provided a concrete URL or URI, ask for one instead of inventing it."
@@ -61,18 +61,12 @@ type httpRequestExtra struct {
 	Body   string            `json:"body,omitempty" jsonschema:"Optional HTTP request body"`
 }
 
-type btRequestExtra struct {
-	Trackers []string `json:"trackers" jsonschema:"BitTorrent tracker URLs to add to the task"`
-}
-
 type httpTaskExtra struct {
-	Connections                int             `json:"connections,omitempty" jsonschema:"Number of HTTP download connections"`
-	AutoTorrent                *bool           `json:"autoTorrent,omitempty" jsonschema:"Automatically create a BitTorrent task after downloading a torrent file"`
-	DeleteTorrentAfterDownload *bool           `json:"deleteTorrentAfterDownload,omitempty" jsonschema:"Delete the torrent file after automatically creating its BitTorrent task"`
-	AutoExtract                *bool           `json:"autoExtract,omitempty" jsonschema:"Automatically extract the downloaded archive"`
-	ArchivePassword            string          `json:"archivePassword,omitempty" jsonschema:"Password for an encrypted archive"`
-	DeleteAfterExtract         bool            `json:"deleteAfterExtract,omitempty" jsonschema:"Delete archive files after successful extraction"`
-	Checksum                   *checksumOption `json:"checksum,omitempty" jsonschema:"Optional checksum verification settings"`
+	Connections        int             `json:"connections,omitempty" jsonschema:"Number of HTTP download connections"`
+	AutoExtract        *bool           `json:"autoExtract,omitempty" jsonschema:"Automatically extract the downloaded archive"`
+	ArchivePassword    string          `json:"archivePassword,omitempty" jsonschema:"Password for an encrypted archive"`
+	DeleteAfterExtract bool            `json:"deleteAfterExtract,omitempty" jsonschema:"Delete archive files after successful extraction"`
+	Checksum           *checksumOption `json:"checksum,omitempty" jsonschema:"Optional checksum verification settings"`
 }
 
 // downloadRequest is the MCP-facing form of base.Request. The REST model uses
@@ -80,7 +74,7 @@ type httpTaskExtra struct {
 // string by some MCP clients. The MCP schema replaces it with a oneOf union of
 // the supported protocol-specific request objects.
 type downloadRequest struct {
-	URL            string             `json:"url" jsonschema:"Download URL or URI. Supports HTTP, HTTPS, magnet, BitTorrent torrent sources, and ED2K links"`
+	URL            string             `json:"url" jsonschema:"Download URL or URI. Supports HTTP, HTTPS, and ED2K links"`
 	RawURL         string             `json:"rawUrl,omitempty" jsonschema:"Original user-provided URL or URI when it differs from url"`
 	Extra          requestExtra       `json:"extra,omitempty" jsonschema:"Optional protocol-specific request settings"`
 	Labels         map[string]string  `json:"labels,omitempty" jsonschema:"Optional labels to attach to the download task"`
@@ -109,26 +103,11 @@ func (r *downloadRequest) validateExtra() error {
 	if len(r.Extra) == 0 {
 		return nil
 	}
-	if _, isBTExtra := r.Extra["trackers"]; isBTExtra {
-		if !isBitTorrentRequest(r.URL) {
-			return fmt.Errorf("req.extra contains BitTorrent settings, but req.url is not a magnet or torrent resource")
-		}
-		return nil
-	}
-
 	scheme := strings.ToUpper(strings.SplitN(r.URL, ":", 2)[0])
 	if scheme != "HTTP" && scheme != "HTTPS" {
 		return fmt.Errorf("req.extra contains HTTP settings, but req.url is not an HTTP or HTTPS URL")
 	}
 	return nil
-}
-
-func isBitTorrentRequest(rawURL string) bool {
-	upperURL := strings.ToUpper(rawURL)
-	path := strings.SplitN(upperURL, "?", 2)[0]
-	return strings.HasPrefix(upperURL, "MAGNET:") ||
-		strings.HasSuffix(path, ".TORRENT") ||
-		strings.HasPrefix(upperURL, "DATA:APPLICATION/X-BITTORRENT;BASE64,")
 }
 
 type checksumOption struct {
@@ -160,21 +139,10 @@ func requestExtraSchema() *jsonschema.Schema {
 		{Required: []string{"body"}},
 	}
 
-	btSchema, err := jsonschema.For[btRequestExtra](nil)
-	if err != nil {
-		panic(fmt.Sprintf("mcpserver: build BitTorrent request extra schema: %v", err))
-	}
-	btSchema.Title = "BitTorrent request settings"
-	btSchema.Description = "Protocol-specific request settings for magnet and BitTorrent resources."
-	// A slice is nullable in Go, but an explicitly supplied trackers property
-	// should be an array in the MCP contract.
-	btSchema.Properties["trackers"].Types = nil
-	btSchema.Properties["trackers"].Type = "array"
-
 	return &jsonschema.Schema{
 		Type:        "object",
-		Description: "Protocol-specific request settings. Must match exactly one of the HTTP or BitTorrent schemas.",
-		OneOf:       []*jsonschema.Schema{httpSchema, btSchema},
+		Description: "Protocol-specific request settings. Must match the HTTP schema.",
+		OneOf:       []*jsonschema.Schema{httpSchema},
 	}
 }
 
@@ -235,13 +203,11 @@ func (o *downloadOptions) baseOptions() *base.Options {
 			}
 		}
 		extra = &phttp.OptsExtra{
-			Connections:                o.Extra.Connections,
-			AutoTorrent:                o.Extra.AutoTorrent,
-			DeleteTorrentAfterDownload: o.Extra.DeleteTorrentAfterDownload,
-			AutoExtract:                o.Extra.AutoExtract,
-			ArchivePassword:            o.Extra.ArchivePassword,
-			DeleteAfterExtract:         o.Extra.DeleteAfterExtract,
-			Checksum:                   checksum,
+			Connections:        o.Extra.Connections,
+			AutoExtract:        o.Extra.AutoExtract,
+			ArchivePassword:    o.Extra.ArchivePassword,
+			DeleteAfterExtract: o.Extra.DeleteAfterExtract,
+			Checksum:           checksum,
 		}
 	}
 	return &base.Options{
@@ -352,7 +318,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:         "resolve_task",
 		Title:        "Resolve task",
-		Description:  "Resolve an HTTP, HTTPS, BitTorrent, magnet, or ED2K download request and return its resource metadata and files. Use this before create_task when the user wants to inspect the resource or select files.",
+		Description:  "Resolve an HTTP, HTTPS, or ED2K download request and return its resource metadata and files. Use this before create_task when the user wants to inspect the resource or select files.",
 		InputSchema:  downloadInputSchema[resolveTaskInput](),
 		OutputSchema: toolOutputSchema[resolveTaskOutput](),
 		Annotations:  &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
@@ -378,7 +344,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "create_task",
 		Title:       "Create task",
-		Description: "Create and start a Gopeed download task. Use this when the user asks to download an HTTP or HTTPS URL, a BitTorrent torrent, a magnet URI, or an ED2K link. Accepts either a resource ID from resolve_task or a direct request.",
+		Description: "Create and start a Gopeed download task. Use this when the user asks to download an HTTP or HTTPS URL or an ED2K link. Accepts either a resource ID from resolve_task or a direct request.",
 		InputSchema: downloadInputSchema[createTaskInput](),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &nondestructive, OpenWorldHint: &openWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *createTaskInput) (*mcp.CallToolResult, *createTaskOutput, error) {
@@ -477,7 +443,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:         "get_task_stats",
 		Title:        "Get task statistics",
-		Description:  "Get protocol-specific statistics for one Gopeed task, such as HTTP connections or BitTorrent peers and seeding data.",
+		Description:  "Get protocol-specific statistics for one Gopeed task, such as HTTP connections or FTP logins.",
 		OutputSchema: toolOutputSchema[getTaskStatsOutput](),
 		Annotations:  &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *taskIDInput) (*mcp.CallToolResult, *getTaskStatsOutput, error) {

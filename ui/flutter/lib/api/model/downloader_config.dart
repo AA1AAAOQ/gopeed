@@ -13,7 +13,6 @@ class DownloaderConfig {
   ProxyConfig proxy = ProxyConfig();
   WebhookConfig webhook = WebhookConfig();
   ScriptConfig script = ScriptConfig();
-  AutoTorrentConfig autoTorrent = AutoTorrentConfig();
   ArchiveConfig archive = ArchiveConfig();
   ApiServerConfig api = ApiServerConfig();
   bool autoStartTasks;
@@ -60,7 +59,6 @@ class ApiServerConfig {
 @JsonSerializable(explicitToJson: true)
 class ProtocolConfig {
   HttpConfig http = HttpConfig();
-  BtConfig bt = BtConfig();
   Ed2kConfig ed2k = Ed2kConfig();
   HlsConfig hls = HlsConfig();
 
@@ -131,66 +129,6 @@ class HttpConfig {
   Map<String, dynamic> toJson() => _$HttpConfigToJson(this);
 }
 
-DateTime? _trackerUpdateTimeFromJson(String? value) =>
-    value == null || value.startsWith('0001-') ? null : DateTime.parse(value);
-
-@JsonSerializable()
-class TrackerSubscriptionStatus {
-  final bool success;
-  final int trackerCount;
-  final DateTime lastFetchTime;
-
-  TrackerSubscriptionStatus({required this.success, required this.trackerCount, required this.lastFetchTime});
-
-  factory TrackerSubscriptionStatus.fromJson(Map<String, dynamic> json) => _$TrackerSubscriptionStatusFromJson(json);
-
-  Map<String, dynamic> toJson() => _$TrackerSubscriptionStatusToJson(this);
-}
-
-@JsonSerializable(explicitToJson: true)
-class BtState {
-  Map<String, List<String>> trackerSources;
-  Map<String, TrackerSubscriptionStatus> trackerSubscriptionStatuses;
-  @JsonKey(fromJson: _trackerUpdateTimeFromJson)
-  DateTime? lastTrackerUpdateTime;
-
-  BtState({this.trackerSources = const {}, this.trackerSubscriptionStatuses = const {}, this.lastTrackerUpdateTime});
-
-  factory BtState.fromJson(Map<String, dynamic>? json) => json == null ? BtState() : _$BtStateFromJson(json);
-
-  Map<String, dynamic> toJson() => _$BtStateToJson(this);
-}
-
-@JsonSerializable(explicitToJson: true)
-class BtConfig {
-  BtState state = BtState();
-  List<String> trackerSubscribeUrls;
-  bool autoUpdateTrackers;
-  List<String> customTrackers;
-  int listenPort;
-  bool seedKeep;
-  double seedRatio;
-  int seedTime;
-  bool disableDht;
-  bool disablePex;
-
-  BtConfig({
-    this.trackerSubscribeUrls = const [],
-    this.autoUpdateTrackers = true,
-    this.customTrackers = const [],
-    this.listenPort = 0,
-    this.seedKeep = false,
-    this.seedRatio = 0,
-    this.seedTime = 0,
-    this.disableDht = false,
-    this.disablePex = false,
-  });
-
-  factory BtConfig.fromJson(Map<String, dynamic> json) => _$BtConfigFromJson(json);
-
-  Map<String, dynamic> toJson() => _$BtConfigToJson(this);
-}
-
 @JsonSerializable()
 class Ed2kConfig {
   int listenPort;
@@ -213,7 +151,6 @@ class ExtraConfig {
   String locale;
   bool lastDeleteTaskKeep;
   bool defaultDirectDownload;
-  bool defaultBtClient;
   bool notifyWhenNewVersion;
   bool desktopNotification;
   bool showDownloadProgressWindow;
@@ -234,7 +171,6 @@ class ExtraConfig {
     this.locale = '',
     this.lastDeleteTaskKeep = true,
     this.defaultDirectDownload = false,
-    this.defaultBtClient = true,
     this.notifyWhenNewVersion = true,
     this.desktopNotification = true,
     this.showDownloadProgressWindow = true,
@@ -448,19 +384,6 @@ class GithubMirrorConfig {
       json == null ? GithubMirrorConfig() : _$GithubMirrorConfigFromJson(json);
 
   Map<String, dynamic> toJson() => _$GithubMirrorConfigToJson(this);
-}
-
-@JsonSerializable()
-class AutoTorrentConfig {
-  bool enable;
-  bool deleteAfterDownload;
-
-  AutoTorrentConfig({this.enable = false, this.deleteAfterDownload = false});
-
-  factory AutoTorrentConfig.fromJson(Map<String, dynamic>? json) =>
-      json == null ? AutoTorrentConfig() : _$AutoTorrentConfigFromJson(json);
-
-  Map<String, dynamic> toJson() => _$AutoTorrentConfigToJson(this);
 }
 
 @JsonSerializable()

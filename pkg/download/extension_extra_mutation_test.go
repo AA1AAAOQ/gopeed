@@ -7,7 +7,6 @@ import (
 
 	"github.com/GopeedLab/gopeed/internal/fetcher"
 	"github.com/GopeedLab/gopeed/pkg/base"
-	btProtocol "github.com/GopeedLab/gopeed/pkg/protocol/bt"
 	httpProtocol "github.com/GopeedLab/gopeed/pkg/protocol/http"
 	"github.com/dop251/goja"
 )
@@ -38,20 +37,6 @@ func TestExtensionProtocolMethods(t *testing.T) {
 		if extra != nil && got.Header["Keep"] != "yes" {
 			t.Fatal("existing header lost")
 		}
-	}
-	vm := goja.New()
-	vm.SetFieldNameMapper(goja.TagFieldNameMapper("json", true))
-	req := &base.Request{Extra: &btProtocol.ReqExtra{Trackers: []string{"old"}}}
-	task := &Task{Protocol: "bt", Meta: &fetcher.FetcherMeta{Req: req, Opts: &base.Options{}}}
-	if err := vm.Set("task", newOnStartExtensionTask(task)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := vm.RunString(`task.meta.req.setTrackers(['new','another']);`); err != nil {
-		t.Fatal(err)
-	}
-	got := req.Extra.(*btProtocol.ReqExtra).Trackers
-	if len(got) != 2 || got[0] != "new" || got[1] != "another" {
-		t.Fatalf("trackers = %#v", got)
 	}
 }
 
@@ -96,7 +81,7 @@ func TestExtensionProtocolMethodsRejectInvalidMutation(t *testing.T) {
 }
 
 func TestExtensionProtocolMethodsOtherProtocolsAreNoOp(t *testing.T) {
-	for _, protocol := range []string{"http", "bt", "hls"} {
+	for _, protocol := range []string{"http", "hls"} {
 		for _, onError := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/onError=%v", protocol, onError), func(t *testing.T) {
 				vm := goja.New()
@@ -114,11 +99,6 @@ func TestExtensionProtocolMethodsOtherProtocolsAreNoOp(t *testing.T) {
 				}
 				if protocol != "http" {
 					if _, err := vm.RunString(`task.meta.req.setMethod('POST');task.meta.req.setBody('body');task.meta.req.setHeaders({a:null});task.meta.req.putHeader('A','value');task.meta.req.delHeader('A');`); err != nil {
-						t.Fatal(err)
-					}
-				}
-				if protocol != "bt" {
-					if _, err := vm.RunString(`task.meta.req.setTrackers(['udp://example.com']);`); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -167,22 +147,5 @@ func TestExtensionOnErrorRequestWritesToOriginalTask(t *testing.T) {
 	got := req.Extra.(*httpProtocol.ReqExtra)
 	if got.Method != "POST" || got.Header["Keep"] != "new" || got.Header["Authorization"] != "Bearer new" || req.URL != "https://example.com/new" {
 		t.Fatalf("original request not updated: %#v, %#v", req, got)
-	}
-}
-
-func TestExtensionBTRequestInitializesNilExtra(t *testing.T) {
-	vm := goja.New()
-	vm.SetFieldNameMapper(goja.TagFieldNameMapper("json", true))
-	req := &base.Request{}
-	task := &Task{Protocol: "bt", Meta: &fetcher.FetcherMeta{Req: req, Opts: &base.Options{}}}
-	if err := vm.Set("task", newOnStartExtensionTask(task)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := vm.RunString(`task.meta.req.setTrackers(['udp://example.com']);`); err != nil {
-		t.Fatal(err)
-	}
-	got, ok := req.Extra.(*btProtocol.ReqExtra)
-	if !ok || !reflect.DeepEqual(got.Trackers, []string{"udp://example.com"}) {
-		t.Fatalf("extra = %#v", req.Extra)
 	}
 }

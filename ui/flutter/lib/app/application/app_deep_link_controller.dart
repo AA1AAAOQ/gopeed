@@ -134,7 +134,7 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
   }
 
   Future<String> _uriToTaskUrl(Uri uri) async {
-    if (uri.scheme == 'magnet' || uri.scheme == 'http' || uri.scheme == 'https') {
+    if (uri.scheme == 'http' || uri.scheme == 'https') {
       return uri.toString();
     }
     if (uri.scheme == 'file') {

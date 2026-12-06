@@ -14,13 +14,12 @@ import (
 func TestTorrentNameIsFile(t *testing.T) {
 	d := NewDownloader(nil)
 	for u, want := range map[string]string{
-		"ftp://h/x.torrent":    "ftp",
-		"ftp://h/v.m3u8":       "ftp",
-		"ftps://h/x.torrent":   "ftp",
-		"ftpes://h/a.bin":      "ftp",
-		"https://h/v.m3u8":     "hls",
-		"https://h/x.torrent":  "http",
-		"magnet:?xt=urn:btih:": "bt",
+		"ftp://h/x.torrent":   "ftp",
+		"ftp://h/v.m3u8":      "ftp",
+		"ftps://h/x.torrent":  "ftp",
+		"ftpes://h/a.bin":     "ftp",
+		"https://h/v.m3u8":    "hls",
+		"https://h/x.torrent": "http",
 	} {
 		fm, err := d.parseFm(u)
 		if err != nil {
@@ -42,10 +41,9 @@ func TestPostDownloadExtraAcceptsFTP(t *testing.T) {
 		t.Fatalf("HTTP options must pass through unchanged, got %+v", got)
 	}
 
-	ftpExtra := &ftp.OptsExtra{Connections: 4, AutoTorrent: &yes, DeleteTorrentAfterDownload: &yes, AutoExtract: &yes, ArchivePassword: "pw", DeleteAfterExtract: true}
+	ftpExtra := &ftp.OptsExtra{Connections: 4, AutoExtract: &yes, ArchivePassword: "pw", DeleteAfterExtract: true}
 	got := postDownloadExtra(&fetcher.FetcherMeta{Res: file, Opts: &base.Options{Extra: ftpExtra}})
-	if got == nil || got.AutoTorrent != &yes || got.DeleteTorrentAfterDownload != &yes || got.AutoExtract != &yes ||
-		got.ArchivePassword != "pw" || !got.DeleteAfterExtract {
+	if got == nil || got.AutoExtract != &yes || got.ArchivePassword != "pw" || !got.DeleteAfterExtract {
 		t.Fatalf("FTP options were not carried over: %+v", got)
 	}
 	if got := postDownloadExtra(&fetcher.FetcherMeta{Res: folder, Opts: &base.Options{Extra: ftpExtra}}); got != nil {

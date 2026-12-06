@@ -147,7 +147,7 @@ void main() {
     pending.selected.remove(0);
     expect(pending.creationItems().single.opts!.extra as Map, contains('checksum'));
     expect(pending.options.extra as Map, contains('checksum'));
-    pending.result!.res.files[1].req = Request(url: 'magnet:?xt=urn:btih:test');
+    pending.result!.res.files[1].req = Request(url: 'https://example.com/special.bin');
     expect(pending.creationItems().single.opts!.size, 0);
   });
 
@@ -210,9 +210,8 @@ void main() {
     });
   }
 
-  test('a magnet resolved by an extension keeps its HTTP members and group identity', () {
-    final pending = source('extension', url: 'magnet:?xt=urn:btih:infohash');
-    expect(pending.isBt, isFalse);
+  test('a resolved extension source keeps its HTTP members and group identity', () {
+    final pending = source('extension');
     expect(pending.isGroup, isTrue);
     final batch = planDownloads([pending]).single.request;
     expect(batch.group, isTrue);
@@ -220,40 +219,14 @@ void main() {
     expect(batch.reqs!.every((item) => item.rid == null && item.req!.url.startsWith('https:')), isTrue);
   });
 
-  test('root names use HTTP file names, BT resource names and URL fallback', () {
+  test('root names use HTTP file names and URL fallback', () {
     final http = source('http', rid: 'http-rid', count: 1, name: 'unused-resource-name');
     expect(http.name, '0.txt');
-    final bt = source('bt', rid: 'bt-rid', count: 1, name: 'torrent', url: 'magnet:?xt=urn:btih:infohash');
-    bt.result!.res.hash = 'infohash';
-    expect(bt.isBt, isTrue);
-    expect(bt.name, 'torrent');
+    final named = source('named', rid: 'named-rid', count: 2, name: 'resource');
+    expect(named.name, 'resource');
     final unnamed = source('empty', rid: 'rid', count: 0, name: '');
     expect(unnamed.name, unnamed.request.url);
   });
-
-  for (final entry in <String, bool>{
-    'ed2k://|file|payload.bin|4|0123456789ABCDEF0123456789ABCDEF|/': false,
-    'https://example.com/file': false,
-    'https://example.com/file.torrent': false,
-    'ftp://files.example/file.torrent': false,
-    'ftps://files.example/file.torrent': false,
-    'FTPES://files.example/file.torrent': false,
-    'magnet:?xt=urn:btih:infohash': true,
-    'MAGNET:?xt=urn:btih:infohash': true,
-    'file:///downloads/file.torrent': true,
-    '/downloads/FILE.TORRENT': true,
-    'file:///downloads/file.torrent?query=1': true,
-    'data:application/x-bittorrent;base64,AAAA': true,
-    'data:application/octet-stream;base64,AAAA': false,
-  }.entries) {
-    test('source protocol determines BT identity for ${entry.key}', () {
-      final pending = source('protocol', rid: 'rid', count: 1, name: 'resource', url: entry.key);
-      if (RegExp(r'^ftp', caseSensitive: false).hasMatch(entry.key)) pending.result!.res.name = '';
-      pending.result!.res.hash = '0123456789ABCDEF0123456789ABCDEF';
-      expect(pending.isBt, entry.value);
-      expect(pending.name, entry.value ? 'resource' : '0.txt');
-    });
-  }
 
   test('failed resolutions are excluded and each newly opened source resolves fresh', () async {
     var calls = 0;

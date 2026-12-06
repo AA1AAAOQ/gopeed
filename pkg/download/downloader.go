@@ -2160,43 +2160,6 @@ func (d *Downloader) watch(task *Task, f fetcher.Fetcher) {
 
 			cfg, _ := d.GetConfig()
 
-			// Determine if auto-torrent is enabled (use global config if not explicitly set)
-			autoTorrentEnabled := false
-			if e.AutoTorrent != nil {
-				autoTorrentEnabled = *e.AutoTorrent
-			} else if cfg != nil && cfg.AutoTorrent != nil {
-				autoTorrentEnabled = cfg.AutoTorrent.Enable
-			}
-
-			if autoTorrentEnabled && strings.HasSuffix(downloadFilePath, ".torrent") {
-				// Determine if should delete torrent file after creating BT task
-				shouldDelete := false
-				if e.DeleteTorrentAfterDownload != nil {
-					shouldDelete = *e.DeleteTorrentAfterDownload
-				} else if cfg != nil && cfg.AutoTorrent != nil {
-					shouldDelete = cfg.AutoTorrent.DeleteAfterDownload
-				}
-
-				go func() {
-					_, err2 := d.CreateDirect(
-						&base.Request{
-							URL: downloadFilePath,
-						},
-						&base.Options{
-							Path:        task.Meta.Opts.Path,
-							SelectFiles: make([]int, 0),
-						})
-					if err2 != nil {
-						d.Logger.Error().Err(err2).Msgf("auto create torrent task failed, task id: %s", task.ID)
-						return
-					}
-
-					if shouldDelete {
-						d.Delete(&TaskFilter{IDs: []string{task.ID}}, true)
-					}
-				}()
-			}
-
 			// Determine if auto-extract is enabled (use global config if not explicitly set)
 			autoExtractEnabled := false
 			if e.AutoExtract != nil {
@@ -2215,10 +2178,10 @@ func (d *Downloader) watch(task *Task, f fetcher.Fetcher) {
 	}
 }
 
-// postDownloadExtra returns the auto-torrent and auto-extract options of a
-// finished single-file task, in the HTTP options shape the extraction code
-// takes. FTP options carry the same fields. An FTP folder has no single file
-// to act on, so it gets nil, as does any other protocol.
+// postDownloadExtra returns the auto-extract options of a finished single-file
+// task, in the HTTP options shape the extraction code takes. FTP options carry
+// the same fields. An FTP folder has no single file to act on, so it gets nil,
+// as does any other protocol.
 func postDownloadExtra(meta *fetcher.FetcherMeta) *http.OptsExtra {
 	if meta == nil || meta.Opts == nil {
 		return nil
@@ -2231,12 +2194,10 @@ func postDownloadExtra(meta *fetcher.FetcherMeta) *http.OptsExtra {
 			return nil
 		}
 		return &http.OptsExtra{
-			Connections:                e.Connections,
-			AutoTorrent:                e.AutoTorrent,
-			DeleteTorrentAfterDownload: e.DeleteTorrentAfterDownload,
-			AutoExtract:                e.AutoExtract,
-			ArchivePassword:            e.ArchivePassword,
-			DeleteAfterExtract:         e.DeleteAfterExtract,
+			Connections:        e.Connections,
+			AutoExtract:        e.AutoExtract,
+			ArchivePassword:    e.ArchivePassword,
+			DeleteAfterExtract: e.DeleteAfterExtract,
 		}
 	}
 	return nil

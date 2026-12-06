@@ -42,7 +42,6 @@ class TaskStatisticsTab extends ConsumerWidget {
 
     final content = switch (stats) {
       HttpTaskStats() => _HttpStatistics(stats: stats, taskStatus: task.status, inline: inline),
-      BtTaskStats() => _BtStatistics(stats: stats, task: task),
       Ed2kTaskStats() => _Ed2kStatistics(stats: stats),
     };
     return inline
@@ -246,44 +245,6 @@ class _ConnectionStatusIcon extends StatelessWidget {
               : context.l10n.connectionFailed
         : context.l10n.retryingCount(retryTimes);
     return AppTooltip(message: message, child: icon);
-  }
-}
-
-class _BtStatistics extends StatelessWidget {
-  const _BtStatistics({required this.stats, required this.task});
-
-  final BtTaskStats stats;
-  final TaskRecord task;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionTitle(context.l10n.pieceStatus),
-        const SizedBox(height: 16),
-        PieceMap(pieceMap: stats.pieceMap, totalBytes: task.totalBytes),
-        const _PieceLegend(),
-        const _SectionDivider(),
-        _SummaryGrid(
-          items: [
-            _SummaryItem(context.l10n.peers, '${stats.activePeers} / ${stats.totalPeers}'),
-            _SummaryItem(context.l10n.seeders, stats.connectedSeeders.toString()),
-            _SummaryItem(context.l10n.leechers, stats.connectedLeechers.toString()),
-            _SummaryItem(context.l10n.uploadedAmount, _formatBytes(stats.seedBytes)),
-            _SummaryItem(context.l10n.shareRatio, stats.seedRatio.toStringAsFixed(2)),
-            _SummaryItem(
-              context.l10n.shareDuration,
-              formatTaskDuration(context.l10n, Duration(seconds: stats.seedTime)),
-            ),
-          ],
-        ),
-        const _SectionDivider(),
-        _SectionTitle('${context.l10n.peers}  ${context.l10n.connectedPeers(stats.activePeers)}'),
-        const SizedBox(height: 12),
-        PeerTable(protocol: PeerTableProtocol.bt, peers: stats.peers),
-      ],
-    );
   }
 }
 

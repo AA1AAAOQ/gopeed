@@ -29,7 +29,6 @@
   "downloadLink": "Odkaz na stiahnutie",
   "downloadLinkValid": "Zadajte odkaz na stiahnutie",
   "downloadLinkHit": "Zadajte odkaz na stiahnutie, jeden na riadok@append",
-  "downloadLinkHitDesktop": ", alebo sem presuňte torrent súbor",
   "download": "Stiahnuť",
   "noFileSelected": "Pokračujte výberom aspoň jedného súboru",
   "noStoragePermission": "Vyžaduje sa povolenie na ukladanie",
@@ -54,8 +53,6 @@
   "maxRunning": "Súbežné sťahovania",
   "defaultDirectDownload": "Predvolene priame sťahovanie",
   "autoStartTasks": "Automaticky spustiť nedokončené úlohy pri štarte",
-  "autoTorrentEnable": "Automaticky vytvárať BT úlohy z .torrent súborov",
-  "autoTorrentDeleteAfterDownload": "Po vytvorení BT úlohy odstrániť .torrent súbor",
   "autoDeleteMissingFileTasks": "Automaticky odstrániť úlohy s chýbajúcimi súbormi",
   "items": "{count} položiek",
   "@items": {
@@ -65,13 +62,10 @@
       }
     }
   },
-  "subscribeTracker": "Odoberať tracker",
   "subscribeFail": "Odber zlyhal, skontrolujte sieť alebo to skúste neskôr",
   "update": "Aktualizovať",
   "updateDaily": "Aktualizovať denne",
   "lastUpdate": "Posledná aktualizácia: @time",
-  "addTracker": "Pridať tracker",
-  "addTrackerHit": "Zadajte URL tracker servera, jedna na riadok",
   "ui": "Rozhranie",
   "theme": "Téma",
   "themeSystem": "Systémová",
@@ -175,13 +169,6 @@
   "launchAtStartup": "Spustiť pri štarte",
   "runAsMenubarApp": "Spustiť ako aplikáciu v paneli ponuky",
   "runAsMenubarAppDesc": "Skryť ikonu v docku a spustiť iba v paneli ponuky",
-  "seedConfig": "Konfigurácia seedovania",
-  "seedKeep": "Pokračovať v seedovaní až do manuálneho zastavenia",
-  "seedRatio": "Pomer seedovania",
-  "seedTime": "Čas seedovania (minúty)",
-  "enableDht": "Povoliť DHT",
-  "enablePex": "Povoliť PEX",
-  "setAsDefaultBtClient": "Nastaviť ako predvoleného BT klienta",
   "taskDetail": "Detail úlohy",
   "taskName": "Názov úlohy",
   "taskUrl": "URL úlohy",
@@ -394,13 +381,7 @@
   "publicDownloadsDescription": "Súbory zostanú po odinštalovaní; dostupnosť závisí od zariadenia Android",
   "downloadsDirectoryUnavailable": "Gopeed nemôže zapisovať do Download/Gopeed na tomto zariadení",
   "enterValue": "Zadajte hodnotu",
-  "trackers": "Trackery",
-  "oneTrackerPerLine": "Jedna URL trackeru na riadok",
   "pasteDownloadLinks": "Vložte HTTP, HTTPS alebo MAGNET odkazy, alebo sem presuňte torrent súbor",
-  "unableReadTorrent": "Nepodarilo sa prečítať torrent súbor: {error}",
-  "torrentOnly": "Podporované sú iba .torrent súbory",
-  "torrentDataEmpty": "Údaje torrent súboru sú prázdne",
-  "torrentPathUnavailable": "Nie je možné pristúpiť k ceste torrent súboru",
   "selectAtLeastOneFile": "Vyberte aspoň jeden súbor",
   "resolvedFiles": "Zoznam súborov",
   "waitingToResolve": "Čaká na spracovanie",
@@ -425,12 +406,7 @@
   "retryingCount": "Opätovný pokus · {count} pokusov",
   "pieceStatus": "Stav častí",
   "peers": "Peerovia",
-  "seeders": "Seedery",
-  "leechers": "Leecherovia",
   "downloadedAmount": "Stiahnuté",
-  "uploadedAmount": "Odoslané",
-  "shareRatio": "Pomer zdieľania",
-  "shareDuration": "Trvanie zdieľania",
   "connectedPeers": "{count} pripojených",
   "active": "Aktívne",
   "completedPieces": "Dokončené časti",
@@ -565,11 +541,6 @@
       "path": {}
     }
   },
-  "@unableReadTorrent": {
-    "placeholders": {
-      "error": {}
-    }
-  },
   "@resolvedFileCount": {
     "placeholders": {
       "count": {
@@ -680,13 +651,6 @@
     }
   },
   "emptyStateRetryHint": "Kliknutím na {action} skúsite znova",
-  "addTrackerSubscription": "Pridať odber trackerov",
-  "trackerSubscriptionUrl": "URL odberu",
-  "trackerSubscriptionFetchSuccess": "Úspešné",
-  "trackerSubscriptionFetchFailed": "Neúspešné",
-  "trackerSubscriptionUpdateStatus": "Stav aktualizácie",
-  "trackerSubscriptionTrackerCount": "Počet trackerov",
-  "trackerSubscriptionNotUpdated": "Zatiaľ neaktualizované",
   "actions": "Akcie",
   "taskGroupDeleteImpact": "Ovplyvní {taskCount} sťahovaní a {fileCount} súborov.",
   "runInBackground": "Na pozadí",

@@ -70,7 +70,7 @@ void main() {
     expect(saved?.extra.deviceId, 'existing-client');
   });
 
-  test('protocol edits use a single full PUT and reload backend-owned tracker results', () async {
+  test('protocol edits use a single full PUT and reload backend-owned results', () async {
     final backend = DownloaderConfig();
     final puts = <DownloaderConfig>[];
     final registry = CapabilityRegistry(createAppCapabilityCodecs())
@@ -78,63 +78,21 @@ void main() {
       ..bind(GopeedMethods.putConfig, (config) {
         puts.add(config);
         // Simulate the backend retaining its read-only results on a full PUT.
-        backend.protocolConfig.bt.listenPort = config.protocolConfig.bt.listenPort;
+        backend.protocolConfig.http.connections = config.protocolConfig.http.connections;
         return const RpcUnit();
       });
     final container = _settingsContainer(registry);
     addTearDown(container.dispose);
     final initial = await container.read(settingsControllerProvider.future);
-    final draft = DownloaderConfig.fromJson(initial.config.toJson())..protocolConfig.bt.listenPort = 6881;
-    backend.protocolConfig.bt.state.trackerSources = {
-      'https://example.com/list': ['udp://fresh.example:80/announce'],
-    };
-    backend.protocolConfig.bt.state.lastTrackerUpdateTime = DateTime.utc(2026, 10, 19);
+    final draft = DownloaderConfig.fromJson(initial.config.toJson())..protocolConfig.http.connections = 12;
+    backend.protocolConfig.ed2k.listenPort = 4662;
     await container.read(settingsControllerProvider.notifier).save(draft);
     expect(puts, hasLength(1));
-    expect(puts.single.protocolConfig.bt.listenPort, 6881);
+    expect(puts.single.protocolConfig.http.connections, 12);
     final saved = container.read(settingsControllerProvider).requireValue;
-    expect(saved.config.protocolConfig.bt.state.trackerSources['https://example.com/list'], [
-      'udp://fresh.example:80/announce',
-    ]);
+    expect(saved.config.protocolConfig.ed2k.listenPort, 4662);
     expect(saved.saving, isFalse);
   });
-
-  for (final field in ['port', 'DHT', 'PEX']) {
-    test('$field restart notice follows successful persisted changes only', () async {
-      var backend = DownloaderConfig();
-      var failNextSave = false;
-      final registry = CapabilityRegistry(createAppCapabilityCodecs())
-        ..bind(GopeedMethods.getConfig, (_) => DownloaderConfig.fromJson(backend.toJson()))
-        ..bind(GopeedMethods.putConfig, (config) {
-          if (failNextSave) {
-            failNextSave = false;
-            throw StateError('offline');
-          }
-          backend = DownloaderConfig.fromJson(config.toJson());
-          return const RpcUnit();
-        });
-      final container = _settingsContainer(registry);
-      addTearDown(container.dispose);
-      final initial = await container.read(settingsControllerProvider.future);
-      final controller = container.read(settingsControllerProvider.notifier);
-      final draft = DownloaderConfig.fromJson(initial.config.toJson());
-      switch (field) {
-        case 'port':
-          draft.protocolConfig.bt.listenPort = 6881;
-        case 'DHT':
-          draft.protocolConfig.bt.disableDht = true;
-        case 'PEX':
-          draft.protocolConfig.bt.disablePex = true;
-      }
-      failNextSave = true;
-      await expectLater(controller.save(draft), throwsStateError);
-      expect((await controller.save(draft)).btRestartRequired, isTrue);
-      expect((await controller.save(draft)).btRestartRequired, isFalse);
-      draft.protocolConfig.bt.seedRatio = 2;
-      expect((await controller.save(draft)).btRestartRequired, isFalse);
-      expect((await controller.save(initial.config)).btRestartRequired, isTrue);
-    });
-  }
 
   test('rapid full config saves run in order and keep the latest user edits', () async {
     final backend = DownloaderConfig();
@@ -156,23 +114,19 @@ void main() {
     addTearDown(container.dispose);
     final initial = await container.read(settingsControllerProvider.future);
     final controller = container.read(settingsControllerProvider.notifier);
-    final first = DownloaderConfig.fromJson(initial.config.toJson())..protocolConfig.bt.listenPort = 6881;
+    final first = DownloaderConfig.fromJson(initial.config.toJson())..protocolConfig.http.connections = 8;
     final savingFirst = controller.save(first);
     await entered.future;
-    final second = DownloaderConfig.fromJson(first.toJson())
-      ..protocolConfig.bt.customTrackers = ['udp://custom.example:80/announce'];
+    final second = DownloaderConfig.fromJson(first.toJson())..downloadDir = '/dl/updated';
     final savingSecond = controller.save(second);
     expect(puts.length, 1);
     release.complete();
-    final results = await Future.wait([savingFirst, savingSecond]);
-    expect(results.map((result) => result.btRestartRequired), [true, false]);
+    await Future.wait([savingFirst, savingSecond]);
     expect(puts, hasLength(2));
-    expect(puts[0].protocolConfig.bt.listenPort, 6881);
-    expect(puts[1].protocolConfig.bt.listenPort, 6881);
-    expect(puts[1].protocolConfig.bt.customTrackers, ['udp://custom.example:80/announce']);
-    expect(container.read(settingsControllerProvider).requireValue.config.protocolConfig.bt.customTrackers, [
-      'udp://custom.example:80/announce',
-    ]);
+    expect(puts[0].protocolConfig.http.connections, 8);
+    expect(puts[1].protocolConfig.http.connections, 8);
+    expect(puts[1].downloadDir, '/dl/updated');
+    expect(container.read(settingsControllerProvider).requireValue.config.downloadDir, '/dl/updated');
   });
 
   test('a failed save clears saving state and the same change can be retried', () async {
@@ -189,12 +143,12 @@ void main() {
     addTearDown(container.dispose);
     final initial = await container.read(settingsControllerProvider.future);
     final controller = container.read(settingsControllerProvider.notifier);
-    final draft = DownloaderConfig.fromJson(initial.config.toJson())..protocolConfig.bt.listenPort = 6881;
+    final draft = DownloaderConfig.fromJson(initial.config.toJson())..protocolConfig.http.connections = 8;
     await expectLater(controller.save(draft), throwsStateError);
     expect(container.read(settingsControllerProvider).requireValue.saving, isFalse);
     await controller.save(draft);
     expect(attempts, 2);
-    expect(backend.protocolConfig.bt.listenPort, 6881);
+    expect(backend.protocolConfig.http.connections, 8);
   });
 }
 

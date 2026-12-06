@@ -25,7 +25,6 @@ DownloaderConfig _$DownloaderConfigFromJson(Map<String, dynamic> json) =>
       ..proxy = ProxyConfig.fromJson(json['proxy'] as Map<String, dynamic>)
       ..webhook = WebhookConfig.fromJson(json['webhook'] as Map<String, dynamic>?)
       ..script = ScriptConfig.fromJson(json['script'] as Map<String, dynamic>?)
-      ..autoTorrent = AutoTorrentConfig.fromJson(json['autoTorrent'] as Map<String, dynamic>?)
       ..archive = ArchiveConfig.fromJson(json['archive'] as Map<String, dynamic>?)
       ..api = ApiServerConfig.fromJson(json['api'] as Map<String, dynamic>?);
 
@@ -38,7 +37,6 @@ Map<String, dynamic> _$DownloaderConfigToJson(DownloaderConfig instance) => <Str
   'proxy': instance.proxy.toJson(),
   'webhook': instance.webhook.toJson(),
   'script': instance.script.toJson(),
-  'autoTorrent': instance.autoTorrent.toJson(),
   'archive': instance.archive.toJson(),
   'api': instance.api.toJson(),
   'autoStartTasks': instance.autoStartTasks,
@@ -65,14 +63,12 @@ Map<String, dynamic> _$ApiServerConfigToJson(ApiServerConfig instance) => <Strin
 
 ProtocolConfig _$ProtocolConfigFromJson(Map<String, dynamic> json) => ProtocolConfig()
   ..http = HttpConfig.fromJson(json['http'] as Map<String, dynamic>)
-  ..bt = BtConfig.fromJson(json['bt'] as Map<String, dynamic>)
   ..ed2k = Ed2kConfig.fromJson(json['ed2k'] as Map<String, dynamic>)
   ..hls = HlsConfig.fromJson(json['hls'] as Map<String, dynamic>)
   ..ftp = _ftpConfigFromJson(json['ftp'] as Map<String, dynamic>?);
 
 Map<String, dynamic> _$ProtocolConfigToJson(ProtocolConfig instance) => <String, dynamic>{
   'http': instance.http.toJson(),
-  'bt': instance.bt.toJson(),
   'ed2k': instance.ed2k.toJson(),
   'hls': instance.hls.toJson(),
   'ftp': instance.ftp.toJson(),
@@ -111,63 +107,6 @@ Map<String, dynamic> _$HttpConfigToJson(HttpConfig instance) => <String, dynamic
   'maxRetries': instance.maxRetries,
 };
 
-TrackerSubscriptionStatus _$TrackerSubscriptionStatusFromJson(Map<String, dynamic> json) => TrackerSubscriptionStatus(
-  success: json['success'] as bool,
-  trackerCount: (json['trackerCount'] as num).toInt(),
-  lastFetchTime: DateTime.parse(json['lastFetchTime'] as String),
-);
-
-Map<String, dynamic> _$TrackerSubscriptionStatusToJson(TrackerSubscriptionStatus instance) => <String, dynamic>{
-  'success': instance.success,
-  'trackerCount': instance.trackerCount,
-  'lastFetchTime': instance.lastFetchTime.toIso8601String(),
-};
-
-BtState _$BtStateFromJson(Map<String, dynamic> json) => BtState(
-  trackerSources:
-      (json['trackerSources'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(k, (e as List<dynamic>).map((e) => e as String).toList()),
-      ) ??
-      const {},
-  trackerSubscriptionStatuses:
-      (json['trackerSubscriptionStatuses'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(k, TrackerSubscriptionStatus.fromJson(e as Map<String, dynamic>)),
-      ) ??
-      const {},
-  lastTrackerUpdateTime: _trackerUpdateTimeFromJson(json['lastTrackerUpdateTime'] as String?),
-);
-
-Map<String, dynamic> _$BtStateToJson(BtState instance) => <String, dynamic>{
-  'trackerSources': instance.trackerSources,
-  'trackerSubscriptionStatuses': instance.trackerSubscriptionStatuses.map((k, e) => MapEntry(k, e.toJson())),
-  'lastTrackerUpdateTime': ?instance.lastTrackerUpdateTime?.toIso8601String(),
-};
-
-BtConfig _$BtConfigFromJson(Map<String, dynamic> json) => BtConfig(
-  trackerSubscribeUrls: (json['trackerSubscribeUrls'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const [],
-  autoUpdateTrackers: json['autoUpdateTrackers'] as bool? ?? true,
-  customTrackers: (json['customTrackers'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const [],
-  listenPort: (json['listenPort'] as num?)?.toInt() ?? 0,
-  seedKeep: json['seedKeep'] as bool? ?? false,
-  seedRatio: (json['seedRatio'] as num?)?.toDouble() ?? 0,
-  seedTime: (json['seedTime'] as num?)?.toInt() ?? 0,
-  disableDht: json['disableDht'] as bool? ?? false,
-  disablePex: json['disablePex'] as bool? ?? false,
-)..state = BtState.fromJson(json['state'] as Map<String, dynamic>?);
-
-Map<String, dynamic> _$BtConfigToJson(BtConfig instance) => <String, dynamic>{
-  'state': instance.state.toJson(),
-  'trackerSubscribeUrls': instance.trackerSubscribeUrls,
-  'autoUpdateTrackers': instance.autoUpdateTrackers,
-  'customTrackers': instance.customTrackers,
-  'listenPort': instance.listenPort,
-  'seedKeep': instance.seedKeep,
-  'seedRatio': instance.seedRatio,
-  'seedTime': instance.seedTime,
-  'disableDht': instance.disableDht,
-  'disablePex': instance.disablePex,
-};
-
 Ed2kConfig _$Ed2kConfigFromJson(Map<String, dynamic> json) => Ed2kConfig(
   listenPort: (json['listenPort'] as num?)?.toInt() ?? 0,
   udpPort: (json['udpPort'] as num?)?.toInt() ?? 0,
@@ -190,7 +129,6 @@ ExtraConfig _$ExtraConfigFromJson(Map<String, dynamic> json) => ExtraConfig(
   locale: json['locale'] as String? ?? '',
   lastDeleteTaskKeep: json['lastDeleteTaskKeep'] as bool? ?? true,
   defaultDirectDownload: json['defaultDirectDownload'] as bool? ?? false,
-  defaultBtClient: json['defaultBtClient'] as bool? ?? true,
   notifyWhenNewVersion: json['notifyWhenNewVersion'] as bool? ?? true,
   desktopNotification: json['desktopNotification'] as bool? ?? true,
   showDownloadProgressWindow: json['showDownloadProgressWindow'] as bool? ?? true,
@@ -212,7 +150,6 @@ Map<String, dynamic> _$ExtraConfigToJson(ExtraConfig instance) => <String, dynam
   'locale': instance.locale,
   'lastDeleteTaskKeep': instance.lastDeleteTaskKeep,
   'defaultDirectDownload': instance.defaultDirectDownload,
-  'defaultBtClient': instance.defaultBtClient,
   'notifyWhenNewVersion': instance.notifyWhenNewVersion,
   'desktopNotification': instance.desktopNotification,
   'showDownloadProgressWindow': instance.showDownloadProgressWindow,
@@ -321,17 +258,6 @@ Map<String, dynamic> _$GithubMirrorConfigToJson(GithubMirrorConfig instance) => 
   'enabled': instance.enabled,
   'mirrors': instance.mirrors.map((e) => e.toJson()).toList(),
 };
-
-AutoTorrentConfig _$AutoTorrentConfigFromJson(Map<String, dynamic> json) => AutoTorrentConfig(
-  enable: json['enable'] as bool? ?? false,
-  deleteAfterDownload: json['deleteAfterDownload'] as bool? ?? false,
-);
-
-Map<String, dynamic> _$AutoTorrentConfigToJson(AutoTorrentConfig instance) => <String, dynamic>{
-  'enable': instance.enable,
-  'deleteAfterDownload': instance.deleteAfterDownload,
-};
-
 ArchiveConfig _$ArchiveConfigFromJson(Map<String, dynamic> json) => ArchiveConfig(
   autoExtract: json['autoExtract'] as bool? ?? true,
   deleteAfterExtract: json['deleteAfterExtract'] as bool? ?? true,

@@ -36,11 +36,6 @@ Map<String, dynamic> _$ReqExtraHttpToJson(ReqExtraHttp instance) => <String, dyn
   'body': instance.body,
 };
 
-ReqExtraBt _$ReqExtraBtFromJson(Map<String, dynamic> json) =>
-    ReqExtraBt(trackers: (json['trackers'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const []);
-
-Map<String, dynamic> _$ReqExtraBtToJson(ReqExtraBt instance) => <String, dynamic>{'trackers': instance.trackers};
-
 ReqExtraFtp _$ReqExtraFtpFromJson(Map<String, dynamic> json) => ReqExtraFtp(tls: json['tls'] as String? ?? 'none');
 
 Map<String, dynamic> _$ReqExtraFtpToJson(ReqExtraFtp instance) => <String, dynamic>{'tls': instance.tls};

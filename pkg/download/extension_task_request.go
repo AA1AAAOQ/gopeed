@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/GopeedLab/gopeed/pkg/base"
-	btProtocol "github.com/GopeedLab/gopeed/pkg/protocol/bt"
 	httpProtocol "github.com/GopeedLab/gopeed/pkg/protocol/http"
 	"github.com/GopeedLab/gopeed/pkg/util"
 	"github.com/dop251/goja"
@@ -133,8 +132,4 @@ func deleteHeader(headers map[string]string, name string) {
 			delete(headers, key)
 		}
 	}
-}
-
-func (t *ExtensionTaskRequest) SetTrackers(trackers []string) error {
-	return mutateTaskExtra(t.task, "bt", func(extra *btProtocol.ReqExtra) error { extra.Trackers = append([]string{}, trackers...); return nil })
 }

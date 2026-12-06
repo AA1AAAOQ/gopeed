@@ -26,10 +26,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
 				Script:         &ScriptConfig{},
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              false,
-					DeleteAfterDownload: false,
-				},
 				Archive: &ArchiveConfig{
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
@@ -48,10 +44,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
 				Script:         &ScriptConfig{},
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              false,
-					DeleteAfterDownload: false,
-				},
 				Archive: &ArchiveConfig{
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
@@ -74,10 +66,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Proxy:   &DownloaderProxyConfig{},
 				Webhook: &WebhookConfig{},
 				Script:  &ScriptConfig{},
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              false,
-					DeleteAfterDownload: false,
-				},
 				Archive: &ArchiveConfig{
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
@@ -100,35 +88,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				},
 				Webhook: &WebhookConfig{},
 				Script:  &ScriptConfig{},
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              false,
-					DeleteAfterDownload: false,
-				},
-				Archive: &ArchiveConfig{
-					AutoExtract:        false,
-					DeleteAfterExtract: false,
-				},
-			},
-		},
-		{
-			"Init AutoTorrent",
-			&DownloaderStoreConfig{
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              true,
-					DeleteAfterDownload: true,
-				},
-			},
-			&DownloaderStoreConfig{
-				GithubMirror:   DefaultGithubMirrorConfig(),
-				MaxRunning:     5,
-				ProtocolConfig: map[string]any{},
-				Proxy:          &DownloaderProxyConfig{},
-				Webhook:        &WebhookConfig{},
-				Script:         &ScriptConfig{},
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              true,
-					DeleteAfterDownload: true,
-				},
 				Archive: &ArchiveConfig{
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
@@ -150,10 +109,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
 				Script:         &ScriptConfig{},
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              false,
-					DeleteAfterDownload: false,
-				},
 				Archive: &ArchiveConfig{
 					AutoExtract:        true,
 					DeleteAfterExtract: false,
@@ -170,7 +125,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
 				Script:         &ScriptConfig{},
-				AutoTorrent:    &AutoTorrentConfig{},
 				Archive:        &ArchiveConfig{},
 			},
 		},
@@ -187,7 +141,6 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Proxy:          tt.fields.Proxy,
 				Webhook:        tt.fields.Webhook,
 				Script:         tt.fields.Script,
-				AutoTorrent:    tt.fields.AutoTorrent,
 				Archive:        tt.fields.Archive,
 			}
 			if got := cfg.Init(); !reflect.DeepEqual(got, tt.want) {
@@ -578,45 +531,6 @@ func TestDownloaderStoreConfig_Merge(t *testing.T) {
 			},
 		},
 		{
-			"Merge AutoTorrent No Override",
-			&DownloaderStoreConfig{
-				AutoTorrent: &AutoTorrentConfig{
-					Enable: true,
-				},
-			},
-			args{
-				beforeCfg: &DownloaderStoreConfig{
-					AutoTorrent: &AutoTorrentConfig{
-						Enable:              false,
-						DeleteAfterDownload: false,
-					},
-				},
-			},
-			&DownloaderStoreConfig{
-				AutoTorrent: &AutoTorrentConfig{
-					Enable: true,
-				},
-			},
-		},
-		{
-			"Merge AutoTorrent Override",
-			&DownloaderStoreConfig{},
-			args{
-				beforeCfg: &DownloaderStoreConfig{
-					AutoTorrent: &AutoTorrentConfig{
-						Enable:              true,
-						DeleteAfterDownload: true,
-					},
-				},
-			},
-			&DownloaderStoreConfig{
-				AutoTorrent: &AutoTorrentConfig{
-					Enable:              true,
-					DeleteAfterDownload: true,
-				},
-			},
-		},
-		{
 			"Merge Archive No Override",
 			&DownloaderStoreConfig{
 				Archive: &ArchiveConfig{
@@ -666,7 +580,6 @@ func TestDownloaderStoreConfig_Merge(t *testing.T) {
 				Extra:          tt.fields.Extra,
 				Proxy:          tt.fields.Proxy,
 				Webhook:        tt.fields.Webhook,
-				AutoTorrent:    tt.fields.AutoTorrent,
 				Archive:        tt.fields.Archive,
 				Categories:     tt.fields.Categories,
 				AutoCategorize: tt.fields.AutoCategorize,

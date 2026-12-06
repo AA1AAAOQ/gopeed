@@ -54,9 +54,8 @@ sealed class TaskStats {
     return switch (protocol) {
       // FTP stats have the same shape as HTTP stats: one entry per connection.
       Protocol.http || Protocol.ftp => HttpTaskStats.fromJson(snapshot),
-      Protocol.bt => BtTaskStats.fromJson(snapshot: snapshot, runtime: runtime),
       Protocol.ed2k => Ed2kTaskStats.fromJson(snapshot: snapshot, runtime: runtime),
-      Protocol.hls || null => null,
+      Protocol.bt || Protocol.hls || null => null,
     };
   }
 }
@@ -95,42 +94,6 @@ class HttpTaskStats extends TaskStats {
   factory HttpTaskStats.fromJson(Map<String, dynamic> json) {
     return HttpTaskStats(
       connections: _maps(json['connections']).map(HttpConnectionStats.fromJson).toList(growable: false),
-    );
-  }
-}
-
-class BtTaskStats extends TaskStats {
-  const BtTaskStats({
-    required this.totalPeers,
-    required this.activePeers,
-    required this.connectedSeeders,
-    required this.connectedLeechers,
-    required this.seedBytes,
-    required this.seedRatio,
-    required this.seedTime,
-    required super.peers,
-    required super.pieceMap,
-  });
-
-  final int totalPeers;
-  final int activePeers;
-  final int connectedSeeders;
-  final int connectedLeechers;
-  final int seedBytes;
-  final double seedRatio;
-  final int seedTime;
-
-  factory BtTaskStats.fromJson({required Map<String, dynamic> snapshot, required Map<String, dynamic> runtime}) {
-    return BtTaskStats(
-      totalPeers: _integer(runtime, 'totalPeers'),
-      activePeers: _integer(runtime, 'activePeers'),
-      connectedSeeders: _integer(runtime, 'connectedSeeders'),
-      connectedLeechers: _integer(runtime, 'connectedLeechers'),
-      seedBytes: _integer(snapshot, 'seedBytes'),
-      seedRatio: _decimal(snapshot, 'seedRatio'),
-      seedTime: _integer(snapshot, 'seedTime'),
-      peers: _peerList(runtime['peers']),
-      pieceMap: TaskPieceMap.fromJson(snapshot['pieceMap']) ?? TaskPieceMap.empty(),
     );
   }
 }
@@ -189,11 +152,6 @@ List<TaskPeerStats> _peerList(Object? value) => _maps(value).map(TaskPeerStats.f
 
 int _integer(Map<String, dynamic> json, String key) => switch (json[key]) {
   final int value => value,
-  _ => 0,
-};
-
-double _decimal(Map<String, dynamic> json, String key) => switch (json[key]) {
-  final num value => value.toDouble(),
   _ => 0,
 };
 

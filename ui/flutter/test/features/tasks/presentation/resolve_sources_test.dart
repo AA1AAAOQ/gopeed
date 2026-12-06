@@ -48,7 +48,6 @@ void main() {
       final group = sources[1];
       final ungrouped = sources[2];
       final bt = sources[3];
-      bt.request.url = 'magnet:?xt=urn:btih:infohash';
       Future<void> show() async {
         await tester.pumpWidget(
           shad.ShadcnApp(
@@ -161,7 +160,7 @@ void main() {
     });
   }
 
-  testWidgets('resolved files use type icons and BT keeps its resource folder icon', (tester) async {
+  testWidgets('resolved files use type icons and keep their resource folder icon', (tester) async {
     final ed2k =
         PendingDownload(
             id: 'ed2k',
@@ -176,17 +175,16 @@ void main() {
             ),
           )
           ..selected.add(0);
-    final bt =
+    final folder =
         PendingDownload(
-            id: 'bt',
-            request: Request(url: 'magnet:?xt=urn:btih:infohash'),
+            id: 'folder',
+            request: Request(url: 'https://example.com/folder'),
             options: Options(),
           )
           ..result = ResolveResult(
-            id: 'bt-rid',
+            id: 'folder-rid',
             res: Resource(
-              name: 'torrent resource',
-              hash: 'infohash',
+              name: 'bundle resource',
               files: [FileInfo(name: 'movie.MKV')],
             ),
           )
@@ -195,13 +193,12 @@ void main() {
       shad.ShadcnApp(
         theme: AppTheme.light(),
         materialTheme: AppTheme.materialLight(),
-        home: ResolveFileTree(sources: [ed2k, bt], onSelectionChanged: (_) {}),
+        home: ResolveFileTree(sources: [ed2k, folder], onSelectionChanged: (_) {}),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('payload.bin'), findsOneWidget);
-    expect(find.text('torrent resource'), findsOneWidget);
-    expect(find.byIcon(GopeedIcons.folderBt), findsOneWidget);
+    expect(find.text('bundle resource'), findsOneWidget);
     expect(find.text('movie.MKV'), findsOneWidget);
     expect(find.byIcon(GopeedIcons.fileVideo), findsOneWidget);
     expect(find.byIcon(GopeedIcons.file), findsOneWidget);
@@ -231,41 +228,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(pending.isBt, isFalse);
       expect(pending.isGroup, isFalse);
       expect(pending.name, directory ? 'folder' : 'file.torrent');
       expect(find.text('folder'), directory ? findsOneWidget : findsNothing);
       expect(find.byIcon(shad.BootstrapIcons.folder2), directory ? findsOneWidget : findsNothing);
-      expect(find.byIcon(GopeedIcons.folderBt), findsNothing);
       expect(find.text('file.torrent'), findsOneWidget);
       expect(planDownloads([pending]).single.request.reqs!.single.rid, 'ftp-rid');
       expect(tester.takeException(), isNull);
     });
   }
 
-  for (final extension in [true, false]) {
-    testWidgets('magnet root icon follows the resolved resource (extension=$extension)', (tester) async {
-      final pending = source('magnet');
-      pending.request.url = 'magnet:?xt=urn:btih:infohash';
-      pending.result!.id = extension ? '' : 'bt-rid';
-      for (final file in pending.files) {
-        if (extension) file.req = Request(url: 'https://example.com/${file.name}');
-      }
-      await tester.pumpWidget(
-        shad.ShadcnApp(
-          theme: AppTheme.light(),
-          materialTheme: AppTheme.materialLight(),
-          home: ResolveFileTree(sources: [pending], onSelectionChanged: (_) {}),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(pending.isGroup, extension);
-      expect(find.byIcon(GopeedIcons.folderBt), extension ? findsNothing : findsOneWidget);
-      expect(find.byIcon(GopeedIcons.fileText), findsNWidgets(2));
-      expect(find.byIcon(shad.BootstrapIcons.folder2), extension ? findsOneWidget : findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  }
 
   testWidgets('ordinary single files replace URL placeholders without a source directory', (tester) async {
     final pending = PendingDownload(

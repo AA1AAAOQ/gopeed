@@ -44,7 +44,6 @@ import '../widgets/settings_content_frame.dart';
 import '../widgets/settings_item.dart';
 import '../widgets/settings_list_editor.dart';
 import '../widgets/theme_settings_control.dart';
-import '../widgets/tracker_subscriptions_control.dart';
 
 enum _SettingsSection { basic, downloads, advanced }
 
@@ -71,9 +70,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _ftpConnectionsController = TextEditingController();
   final _hlsConnectionsController = TextEditingController();
   final _hlsMaxRetriesController = TextEditingController();
-  final _btListenPortController = TextEditingController();
-  final _btSeedRatioController = TextEditingController();
-  final _btSeedTimeController = TextEditingController();
   final _ed2kListenPortController = TextEditingController();
   final _ed2kUdpPortController = TextEditingController();
   final _ed2kServerAddrController = TextEditingController();
@@ -83,7 +79,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _proxyPortController = TextEditingController();
   final _proxyUserController = TextEditingController();
   final _proxyPasswordController = TextEditingController();
-  final _customTrackersController = TextEditingController();
   final _apiHostController = TextEditingController();
   final _apiPortController = TextEditingController();
   final _apiTokenController = TextEditingController();
@@ -107,9 +102,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _ftpConnectionsController,
     _hlsConnectionsController,
     _hlsMaxRetriesController,
-    _btListenPortController,
-    _btSeedRatioController,
-    _btSeedTimeController,
     _ed2kListenPortController,
     _ed2kUdpPortController,
     _ed2kServerAddrController,
@@ -119,7 +111,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _proxyPortController,
     _proxyUserController,
     _proxyPasswordController,
-    _customTrackersController,
   ];
 
   List<TextEditingController> get _startTextControllers => [
@@ -527,21 +518,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   ),
                   SettingsItem(
-                    title: context.l10n.autoTorrentEnable,
-                    child: shad.Switch(
-                      value: config.autoTorrent.enable,
-                      onChanged: (value) => _mutateConfig((next) => next.autoTorrent.enable = value),
-                    ),
-                  ),
-                  if (config.autoTorrent.enable)
-                    SettingsItem(
-                      title: context.l10n.autoTorrentDeleteAfterDownload,
-                      child: shad.Switch(
-                        value: config.autoTorrent.deleteAfterDownload,
-                        onChanged: (value) => _mutateConfig((next) => next.autoTorrent.deleteAfterDownload = value),
-                      ),
-                    ),
-                  SettingsItem(
                     title: context.l10n.autoDeleteMissingFileTasks,
                     child: shad.Switch(
                       value: config.autoDeleteMissingFileTasks,
@@ -634,91 +610,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       min: 1,
                       max: _ftpMaxConnections,
                     ),
-                  ),
-                ],
-              ),
-            ),
-            _SettingsBlock(
-              title: 'BitTorrent',
-              child: _SettingsGroup(
-                children: [
-                  if (Util.isWindows())
-                    SettingsItem(
-                      title: context.l10n.setAsDefaultBtClient,
-                      child: shad.Switch(
-                        value: config.extra.defaultBtClient,
-                        onChanged: (value) => unawaited(_setDefaultBtClient(value)),
-                      ),
-                    ),
-                  SettingsItem(
-                    title: context.l10n.listenPort,
-                    child: _NumberSettingControl(
-                      fieldKey: const ValueKey('bt-listen-port-input'),
-                      controller: _btListenPortController,
-                      min: 0,
-                      max: 65535,
-                    ),
-                  ),
-                  SettingsItem(
-                    title: context.l10n.enableDht,
-                    child: shad.Switch(
-                      value: !config.protocolConfig.bt.disableDht,
-                      onChanged: (value) => _mutateConfig((next) => next.protocolConfig.bt.disableDht = !value),
-                    ),
-                  ),
-                  SettingsItem(
-                    title: context.l10n.enablePex,
-                    child: shad.Switch(
-                      value: !config.protocolConfig.bt.disablePex,
-                      onChanged: (value) => _mutateConfig((next) => next.protocolConfig.bt.disablePex = !value),
-                    ),
-                  ),
-                  SettingsItem(
-                    title: context.l10n.seedKeep,
-                    child: shad.Switch(
-                      value: config.protocolConfig.bt.seedKeep,
-                      onChanged: (value) => _mutateConfig((next) => next.protocolConfig.bt.seedKeep = value),
-                    ),
-                  ),
-                  if (!config.protocolConfig.bt.seedKeep) ...[
-                    SettingsItem(
-                      title: context.l10n.seedRatio,
-                      child: _NumberSettingControl(
-                        fieldKey: const ValueKey('bt-seed-ratio-input'),
-                        controller: _btSeedRatioController,
-                        min: 0,
-                        step: 0.1,
-                        decimalPlaces: 2,
-                      ),
-                    ),
-                    SettingsItem(
-                      title: context.l10n.seedTime,
-                      child: _NumberSettingControl(
-                        fieldKey: const ValueKey('bt-seed-time-input'),
-                        controller: _btSeedTimeController,
-                        min: 0,
-                        max: 100000000,
-                      ),
-                    ),
-                  ],
-                  SettingsItem(
-                    title: context.l10n.subscribeTracker,
-                    stacked: true,
-                    child: TrackerSubscriptionsControl(
-                      urls: config.protocolConfig.bt.trackerSubscribeUrls,
-                      statuses: config.protocolConfig.bt.state.trackerSubscriptionStatuses,
-                      autoUpdate: config.protocolConfig.bt.autoUpdateTrackers,
-                      lastUpdated: config.protocolConfig.bt.state.lastTrackerUpdateTime,
-                      onChanged: (urls) => _mutateConfig((next) => next.protocolConfig.bt.trackerSubscribeUrls = urls),
-                      onAutoUpdateChanged: (value) =>
-                          _mutateConfig((next) => next.protocolConfig.bt.autoUpdateTrackers = value),
-                      onUpdate: _updateTrackers,
-                    ),
-                  ),
-                  SettingsItem(
-                    title: context.l10n.addTracker,
-                    subtitle: context.l10n.onePerLine,
-                    child: _TextSettingControl(controller: _customTrackersController, minLines: 7),
                   ),
                 ],
               ),
@@ -1070,9 +961,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _ftpConnectionsController.text = _config!.protocolConfig.ftp.connections.clamp(1, _ftpMaxConnections).toString();
     _hlsConnectionsController.text = _config!.protocolConfig.hls.segmentConnections.clamp(1, 256).toString();
     _hlsMaxRetriesController.text = _config!.protocolConfig.hls.maxRetries.clamp(0, 30).toString();
-    _btListenPortController.text = _config!.protocolConfig.bt.listenPort.clamp(0, 65535).toString();
-    _btSeedRatioController.text = _config!.protocolConfig.bt.seedRatio.toString();
-    _btSeedTimeController.text = (_config!.protocolConfig.bt.seedTime ~/ 60).clamp(0, 100000000).toString();
     _ed2kListenPortController.text = _config!.protocolConfig.ed2k.listenPort.clamp(0, 65535).toString();
     _ed2kUdpPortController.text = _config!.protocolConfig.ed2k.udpPort.clamp(0, 65535).toString();
     _ed2kServerAddrController.text = _formatEd2kMultiline(_config!.protocolConfig.ed2k.serverAddr);
@@ -1083,7 +971,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _proxyPortController.text = proxyAddress.port;
     _proxyUserController.text = _config!.proxy.usr;
     _proxyPasswordController.text = _config!.proxy.pwd;
-    _customTrackersController.text = _config!.protocolConfig.bt.customTrackers.join('\n');
     _syncingControllers = false;
   }
 
@@ -1197,23 +1084,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       min: 0,
       max: 30,
     );
-    config.protocolConfig.bt.listenPort = _boundedInt(
-      _btListenPortController,
-      fallback: config.protocolConfig.bt.listenPort,
-      min: 0,
-      max: 65535,
-    );
-    config.protocolConfig.bt.seedRatio =
-        (double.tryParse(_btSeedRatioController.text.trim()) ?? config.protocolConfig.bt.seedRatio)
-            .clamp(0, double.infinity)
-            .toDouble();
-    final seedMinutes = _boundedInt(
-      _btSeedTimeController,
-      fallback: config.protocolConfig.bt.seedTime ~/ 60,
-      min: 0,
-      max: 100000000,
-    );
-    config.protocolConfig.bt.seedTime = seedMinutes * 60;
     config.protocolConfig.ed2k.listenPort = _boundedInt(
       _ed2kListenPortController,
       fallback: config.protocolConfig.ed2k.listenPort,
@@ -1232,7 +1102,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     config.proxy.host = _joinHostPort(_proxyHostController.text, _proxyPortController.text);
     config.proxy.usr = _proxyUserController.text.trim();
     config.proxy.pwd = _proxyPasswordController.text;
-    config.protocolConfig.bt.customTrackers = _lines(_customTrackersController.text);
   }
 
   void _applyStartControllers(StartConfig config) {
@@ -1250,10 +1119,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final snapshot = DownloaderConfig.fromJson(config.toJson());
     _loadedSignature = _signature(snapshot);
     try {
-      final result = await ref.read(settingsControllerProvider.notifier).save(snapshot);
-      if (mounted && result.btRestartRequired) {
-        _toast(context.l10n.restartRequired, type: AppToastType.info);
-      }
+      await ref.read(settingsControllerProvider.notifier).save(snapshot);
       return true;
     } catch (error) {
       if (mounted) _toast(error.toString());
@@ -1379,15 +1245,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _runAction(Future<void> Function() action) async {
     try {
       await action();
-    } catch (error) {
-      if (mounted) _toast(error.toString());
-    }
-  }
-
-  Future<void> _setDefaultBtClient(bool enabled) async {
-    try {
-      enabled ? registerDefaultTorrentClient() : unregisterDefaultTorrentClient();
-      _mutateConfig((config) => config.extra.defaultBtClient = enabled);
     } catch (error) {
       if (mounted) _toast(error.toString());
     }
@@ -1580,19 +1437,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _mutateConfig((config) {
       if (index < 0 || index >= config.script.paths.length) return;
       config.script.paths = List<String>.from(config.script.paths)..removeAt(index);
-    });
-  }
-
-  Future<void> _updateTrackers() async {
-    final config = _config;
-    if (config == null) return;
-    await _runAction(() async {
-      if (!await _saveConfig()) return;
-      try {
-        await ref.read(appRuntimeControllerProvider.notifier).updateTrackers();
-      } finally {
-        if (mounted) await ref.read(settingsControllerProvider.notifier).reload(showLoading: false);
-      }
     });
   }
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -52,44 +53,40 @@ func TestResolveRejectsClosedDownloader(t *testing.T) {
 	}
 }
 
-func TestReleaseResolveCancelsPendingMagnetMetadata(t *testing.T) {
-	d := NewDownloader(&DownloaderConfig{Storage: NewMemStorage(), StorageDir: t.TempDir(), TempDir: t.TempDir()})
+func TestReleaseResolveCancelsPendingResolve(t *testing.T) {
+	release := make(chan struct{})
+	var once sync.Once
+	defer once.Do(func() { close(release) })
+	m := &generationTestManager{resolveStarted: make(chan struct{}), resolveRelease: release}
+	d := NewDownloader(&DownloaderConfig{Storage: NewMemStorage(), StorageDir: t.TempDir(), TempDir: t.TempDir(), FetchManagers: []fetcher.FetcherManager{m}})
 	if err := d.Setup(); err != nil {
 		t.Fatal(err)
 	}
 	defer d.Close()
 	done := make(chan error, 1)
 	go func() {
-		_, err := d.ResolveWithID("pending-magnet", &base.Request{URL: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"})
+		_, err := d.ResolveWithID("pending-resolve", &base.Request{URL: "generation://pending"})
 		done <- err
 	}()
-	deadline := time.Now().Add(2 * time.Second)
-	for {
-		d.fetcherMapLock.Lock()
-		state := d.resolveStates["pending-magnet"]
-		ready := state != nil && state.fetcher != nil
-		d.fetcherMapLock.Unlock()
-		if ready {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("magnet resolve did not start")
-		}
-		time.Sleep(time.Millisecond)
+	select {
+	case <-m.resolveStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolve did not start")
 	}
-	if err := d.ReleaseResolve("pending-magnet"); err != nil {
+	if err := d.ReleaseResolve("pending-resolve"); err != nil {
 		t.Fatal(err)
 	}
+	once.Do(func() { close(release) })
 	select {
 	case err := <-done:
 		if err == nil {
-			t.Fatal("cancelled magnet Resolve succeeded")
+			t.Fatal("cancelled Resolve succeeded")
 		}
-	case <-time.After(time.Second):
-		t.Fatal("cancelled magnet remained in metadata wait")
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancelled Resolve did not return")
 	}
 	if len(d.fetcherCache) != 0 || len(d.resolveStates) != 0 {
-		t.Fatal("cancelled magnet retained its resource")
+		t.Fatal("cancelled Resolve retained its resource")
 	}
 }
 func TestCloseDrainsResolvedPreviewCache(t *testing.T) {

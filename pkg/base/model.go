@@ -224,7 +224,6 @@ type DownloaderStoreConfig struct {
 	Proxy                      *DownloaderProxyConfig `json:"proxy"`
 	Webhook                    *WebhookConfig         `json:"webhook"`                    // Webhook is the webhook configuration
 	Script                     *ScriptConfig          `json:"script"`                     // Script is the script execution configuration
-	AutoTorrent                *AutoTorrentConfig     `json:"autoTorrent"`                // AutoTorrent is the auto torrent task creation configuration
 	Archive                    *ArchiveConfig         `json:"archive"`                    // Archive is the archive extraction configuration
 	Categories                 []*DownloadCategory    `json:"categories"`                 // Categories is the download directory category configuration
 	AutoCategorize             *bool                  `json:"autoCategorize,omitempty"`   // AutoCategorize routes downloads to category directories by file extension; unset defaults to disabled
@@ -251,12 +250,6 @@ func (cfg *DownloaderStoreConfig) Init() *DownloaderStoreConfig {
 	}
 	if cfg.Script == nil {
 		cfg.Script = &ScriptConfig{}
-	}
-	if cfg.AutoTorrent == nil {
-		cfg.AutoTorrent = &AutoTorrentConfig{
-			Enable:              false,
-			DeleteAfterDownload: false,
-		}
 	}
 	if cfg.Archive == nil {
 		cfg.Archive = &ArchiveConfig{
@@ -371,9 +364,6 @@ func (cfg *DownloaderStoreConfig) Merge(beforeCfg *DownloaderStoreConfig) *Downl
 	if cfg.Script == nil {
 		cfg.Script = beforeCfg.Script
 	}
-	if cfg.AutoTorrent == nil {
-		cfg.AutoTorrent = beforeCfg.AutoTorrent
-	}
 	if cfg.Archive == nil {
 		cfg.Archive = beforeCfg.Archive
 	}
@@ -417,12 +407,6 @@ type WebhookConfig struct {
 type ScriptConfig struct {
 	Enable bool     `json:"enable"` // Enable is the flag to enable/disable script execution
 	Paths  []string `json:"paths"`  // Paths is the list of script paths to execute
-}
-
-// AutoTorrentConfig is the auto torrent task creation configuration
-type AutoTorrentConfig struct {
-	Enable              bool `json:"enable"`              // Enable enables automatic BT task creation when downloading .torrent files
-	DeleteAfterDownload bool `json:"deleteAfterDownload"` // DeleteAfterDownload deletes the .torrent file after BT task creation
 }
 
 // ArchiveConfig is the archive extraction configuration

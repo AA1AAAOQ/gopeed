@@ -6,11 +6,9 @@ import (
 	"reflect"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/GopeedLab/gopeed/internal/fetcher"
-	btProtocol "github.com/GopeedLab/gopeed/internal/protocol/bt"
-	httpProtocol "github.com/GopeedLab/gopeed/internal/protocol/http"
+		httpProtocol "github.com/GopeedLab/gopeed/internal/protocol/http"
 	"github.com/GopeedLab/gopeed/pkg/base"
 )
 
@@ -47,30 +45,26 @@ func protocolObject(t *testing.T, d *Downloader, name string) map[string]any {
 	}
 	return result
 }
-func configureBT(t *testing.T, d *Downloader, urls ...string) {
+func configureCounter(t *testing.T, d *Downloader, writable int) {
 	t.Helper()
 	cfg, _ := d.GetConfig()
-	cfg.ProtocolConfig["bt"] = map[string]any{"autoUpdateTrackers": false, "trackerSubscribeUrls": urls, "customTrackers": []string{"udp://custom.example:80/announce"}}
+	cfg.ProtocolConfig["counter"] = map[string]any{"writable": writable}
 	if err := d.PutConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
 }
-func seedBTState(t *testing.T, d *Downloader) {
+func seedCounterState(t *testing.T, d *Downloader) {
 	t.Helper()
-	if err := d.updateProtocolState("bt", func(_, _ json.RawMessage) (any, error) {
-		return map[string]any{
-			"trackerSources":              map[string][]string{"https://example.com/list": {"udp://cached.example:80/announce"}},
-			"trackerSubscriptionStatuses": map[string]any{"https://example.com/list": map[string]any{"success": true, "trackerCount": 1, "lastFetchTime": time.Date(2026, 10, 19, 1, 2, 3, 0, time.UTC)}},
-			"lastTrackerUpdateTime":       time.Date(2026, 10, 19, 1, 2, 3, 0, time.UTC),
-		}, nil
+	if err := d.updateProtocolState("counter", func(_, _ json.RawMessage) (any, error) {
+		return map[string]any{"count": 3, "other": 7}, nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestFullConfigValidatesProtocolsAndPreservesExplicitValues(t *testing.T) {
-	d := protocolConfigDownloader(t, nil, &httpProtocol.FetcherManager{}, &btProtocol.FetcherManager{})
-	configureBT(t, d)
+	d := protocolConfigDownloader(t, nil, &httpProtocol.FetcherManager{}, &counterManager{})
+	configureCounter(t, d, 21)
 	cfg, _ := d.GetConfig()
 	cfg.ProtocolConfig["http"] = map[string]any{"connections": 0, "useServerCtime": false}
 	if err := d.PutConfig(cfg); err != nil {
@@ -89,9 +83,9 @@ func TestFullConfigValidatesProtocolsAndPreservesExplicitValues(t *testing.T) {
 	}
 	cfg, _ = d.GetConfig()
 	cfg.DownloadDir = "must-not-publish"
-	cfg.ProtocolConfig["bt"] = map[string]any{"listenPort": -1}
+	cfg.ProtocolConfig["counter"] = map[string]any{"writable": "bad"}
 	if err := d.PutConfig(cfg); err == nil {
-		t.Fatal("invalid BT config accepted")
+		t.Fatal("invalid counter config accepted")
 	}
 	saved, _ := d.GetConfig()
 	if saved.DownloadDir == "must-not-publish" {
@@ -113,13 +107,12 @@ func TestFullConfigValidatesProtocolsAndPreservesExplicitValues(t *testing.T) {
 func TestProtocolConfigIgnoresUnknownFields(t *testing.T) {
 	for _, mode := range []string{"stored", "put"} {
 		t.Run(mode, func(t *testing.T) {
-			d := protocolConfigDownloader(t, nil, &btProtocol.FetcherManager{})
+			d := protocolConfigDownloader(t, nil, &counterManager{})
 			cfg, _ := d.GetConfig()
-			cfg.ProtocolConfig["bt"] = map[string]any{
-				"listenPort":         6881,
-				"autoUpdateTrackers": false,
-				"trackers":           []string{"udp://obsolete.example:80/announce"},
-				"state":              map[string]any{"obsolete": true},
+			cfg.ProtocolConfig["counter"] = map[string]any{
+				"writable": 3,
+				"obsolete": []string{"ignore this"},
+				"state":    map[string]any{"obsolete": true},
 			}
 			if mode == "stored" {
 				if err := d.storage.Put(bucketConfig, "config", cfg); err != nil {
@@ -136,15 +129,12 @@ func TestProtocolConfigIgnoresUnknownFields(t *testing.T) {
 			} else if err := d.PutConfig(cfg); err != nil {
 				t.Fatalf("save config containing unknown fields: %v", err)
 			}
-			actual := protocolObject(t, d, "bt")
-			if actual["listenPort"] != float64(6881) || actual["autoUpdateTrackers"] != false {
+			actual := protocolObject(t, d, "counter")
+			if actual["writable"] != float64(3) {
 				t.Fatalf("known fields changed: %v", actual)
 			}
-			if _, exists := actual["trackers"]; exists {
+			if _, exists := actual["obsolete"]; exists {
 				t.Fatal("removed field retained")
-			}
-			if len(actual["customTrackers"].([]any)) != 0 {
-				t.Fatal("removed trackers migrated into custom trackers")
 			}
 			if _, exists := actual["state"].(map[string]any)["obsolete"]; exists {
 				t.Fatal("unknown state field retained")
@@ -153,66 +143,50 @@ func TestProtocolConfigIgnoresUnknownFields(t *testing.T) {
 	}
 }
 
-func TestBTStateSurvivesOmittedNullForgedAndStaleFullConfig(t *testing.T) {
-	for _, mode := range []string{"omitted", "null", "forged", "wrong-type", "stale", "omitted-protocol", "omitted-timestamp", "case-variant", "unicode-variant"} {
+func TestConfigStateSurvivesOmittedNullForgedAndStaleFullConfig(t *testing.T) {
+	for _, mode := range []string{"omitted", "null", "forged", "wrong-type", "stale", "omitted-protocol", "case-variant", "unicode-variant"} {
 		t.Run(mode, func(t *testing.T) {
-			d := protocolConfigDownloader(t, nil, &btProtocol.FetcherManager{})
-			configureBT(t, d, "https://example.com/list")
+			d := protocolConfigDownloader(t, nil, &counterManager{})
+			configureCounter(t, d, 7)
 			stale, _ := d.GetConfig()
-			seedBTState(t, d)
-			expected := protocolObject(t, d, "bt")["state"]
+			seedCounterState(t, d)
+			expected := protocolObject(t, d, "counter")["state"]
 			cfg, _ := d.GetConfig()
-			bt := protocolObject(t, d, "bt")
+			counter := protocolObject(t, d, "counter")
 			switch mode {
 			case "omitted":
-				delete(bt, "state")
+				delete(counter, "state")
 			case "null":
-				bt["state"] = nil
+				counter["state"] = nil
 			case "forged":
-				bt["state"] = map[string]any{"lastTrackerUpdateTime": "2000-01-01T00:00:00Z", "trackerSources": map[string]any{}, "unknown": true}
+				counter["state"] = map[string]any{"count": 999, "unknown": true}
 			case "wrong-type":
-				bt["state"] = "ignore this before decoding"
+				counter["state"] = "ignore this before decoding"
 			case "stale":
 				cfg = stale
-				bt = map[string]any{"autoUpdateTrackers": false, "trackerSubscribeUrls": []string{"https://example.com/list"}, "customTrackers": []string{"udp://custom.example:80/announce"}, "state": map[string]any{}}
+				counter = map[string]any{"writable": 21, "state": map[string]any{}}
 			case "omitted-protocol":
-				delete(cfg.ProtocolConfig, "bt")
+				delete(cfg.ProtocolConfig, "counter")
 			case "case-variant":
-				bt["STATE"] = "ignore this alias"
+				counter["STATE"] = "ignore this alias"
 			case "unicode-variant":
-				bt["ſtate"] = "ignore Unicode case folding"
-			case "omitted-timestamp":
-				bt["state"] = map[string]any{"trackerSources": map[string]any{}}
+				counter["ſtate"] = "ignore Unicode case folding"
 			}
 			if mode != "omitted-protocol" {
-				bt["listenPort"] = 6881
-				cfg.ProtocolConfig["bt"] = bt
+				counter["writable"] = 21
+				cfg.ProtocolConfig["counter"] = counter
 			}
 			if err := d.PutConfig(cfg); err != nil {
 				t.Fatal(err)
 			}
-			actual := protocolObject(t, d, "bt")
+			actual := protocolObject(t, d, "counter")
 			if !reflect.DeepEqual(actual["state"], expected) {
 				t.Fatalf("backend state replaced: %v", actual)
 			}
-			if _, exists := actual["trackers"]; exists {
-				t.Fatal("derived tracker list persisted")
-			}
-			if mode != "omitted-protocol" && actual["listenPort"] != float64(6881) {
+			if mode != "omitted-protocol" && actual["writable"] != float64(21) {
 				t.Fatal("writable config did not change")
 			}
 		})
-	}
-}
-
-func TestBTConfigRemovalPrunesOnlyRemovedState(t *testing.T) {
-	d := protocolConfigDownloader(t, nil, &btProtocol.FetcherManager{})
-	configureBT(t, d, "https://example.com/list")
-	seedBTState(t, d)
-	configureBT(t, d, "https://new.example/list")
-	state := protocolObject(t, d, "bt")["state"].(map[string]any)
-	if len(state["trackerSources"].(map[string]any)) != 0 || len(state["trackerSubscriptionStatuses"].(map[string]any)) != 0 {
-		t.Fatal("removed subscription retained state")
 	}
 }
 
@@ -289,13 +263,13 @@ func TestProtocolStateAndFullPutDoNotLoseConcurrentUpdates(t *testing.T) {
 	}
 }
 
-func TestBTSubscriptionStatusesSurviveStorageRestart(t *testing.T) {
+func TestConfigStateSurvivesStorageRestart(t *testing.T) {
 	dir := t.TempDir()
 	storage := NewBoltStorage(dir)
-	d := protocolConfigDownloader(t, storage, &btProtocol.FetcherManager{})
-	configureBT(t, d, "https://example.com/list")
-	seedBTState(t, d)
-	expected := protocolObject(t, d, "bt")["state"]
+	d := protocolConfigDownloader(t, storage, &counterManager{})
+	configureCounter(t, d, 7)
+	seedCounterState(t, d)
+	expected := protocolObject(t, d, "counter")["state"]
 	if err := storage.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +282,7 @@ func TestBTSubscriptionStatusesSurviveStorageRestart(t *testing.T) {
 	if exists, err := reopened.Get(bucketConfig, "config", &persisted); err != nil || !exists {
 		t.Fatalf("reload persisted config: %v %v", exists, err)
 	}
-	raw, _ := json.Marshal(persisted.ProtocolConfig["bt"])
+	raw, _ := json.Marshal(persisted.ProtocolConfig["counter"])
 	var cfg map[string]any
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		t.Fatal(err)

@@ -98,8 +98,8 @@ func TestStreamableHTTPTools(t *testing.T) {
 		}
 		reqExtra := nestedSchemaProperty(t, schema, "req", "extra")
 		branches, ok := reqExtra["oneOf"].([]any)
-		if reqExtra["type"] != "object" || !ok || len(branches) != 2 {
-			t.Fatalf("%s req.extra schema = %#v, want an object with two oneOf branches", tool.Name, reqExtra)
+		if reqExtra["type"] != "object" || !ok || len(branches) != 1 {
+			t.Fatalf("%s req.extra schema = %#v, want an object with one oneOf branch", tool.Name, reqExtra)
 		}
 		if tool.Name == "resolve_task" {
 			properties := schema["properties"].(map[string]any)
@@ -161,9 +161,9 @@ func TestStreamableHTTPTools(t *testing.T) {
 		Name: "resolve_task",
 		Arguments: map[string]any{
 			"req": map[string]any{
-				"url": downloadServer.URL,
+				"url": "ed2k://|file|test.bin|1024|0123456789ABCDEF0123456789ABCDEF|/",
 				"extra": map[string]any{
-					"trackers": []any{"udp://tracker.example.com:80"},
+					"method": "GET",
 				},
 			},
 		},
@@ -172,7 +172,7 @@ func TestStreamableHTTPTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !invalidExtraResult.IsError {
-		t.Fatal("resolve_task accepted BitTorrent settings for an HTTP URL")
+		t.Fatal("resolve_task accepted HTTP settings for an ED2K URL")
 	}
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{

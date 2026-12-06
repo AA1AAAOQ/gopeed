@@ -1563,9 +1563,7 @@ void main() {
     final httpSettings = find.byKey(const ValueKey('settings-http-block'));
     expect(find.descendant(of: httpSettings, matching: find.text('Extract Archives Automatically')), findsOneWidget);
     expect(find.descendant(of: httpSettings, matching: find.text('Delete Archives After Extraction')), findsOneWidget);
-    expect(find.text('Delete .torrent file after BT task creation'), findsNothing);
     expect(find.text('HTTP'), findsOneWidget);
-    expect(find.text('BitTorrent'), findsOneWidget);
     expect(find.text('ED2K'), findsOneWidget);
 
     await tester.tap(find.text('Advanced'));
@@ -1625,10 +1623,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Delete Archives After Extraction'), findsNothing);
 
-    await tester.tap(settingSwitch('Auto create BT tasks from .torrent files'));
-    await tester.pumpAndSettle();
-    expect(find.text('Delete .torrent file after BT task creation'), findsOneWidget);
-
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
     expect(find.text('Protocol'), findsNothing);
@@ -1669,57 +1663,6 @@ void main() {
 
     expect(tester.widget<shad.TextField>(maxRunning).controller!.text, '256');
     expect(settingsController.state.requireValue.config.maxRunning, 256);
-
-    final seedRatio = find.byKey(const ValueKey('bt-seed-ratio-input'));
-    await tester.ensureVisible(seedRatio);
-    await tester.pumpAndSettle();
-    await tester.enterText(seedRatio, '1.1');
-    final seedRatioStepperButtons = find.descendant(of: seedRatio, matching: find.byType(shad.IconButton));
-    expect(seedRatioStepperButtons, findsNWidgets(2));
-    await tester.tap(seedRatioStepperButtons.first);
-    await tester.pump();
-    expect(tester.widget<shad.TextField>(seedRatio).controller!.text, '1.2');
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('BT settings show a restart message only after an affected auto-save', (tester) async {
-    await _setTestSize(tester, const Size(1024, 900));
-    final controller = FakeSettingsController()..btRestartRequired = true;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appRuntimeControllerProvider.overrideWith(FakeRuntimeController.new),
-          appPlatformControllerProvider.overrideWith(FakePlatformController.new),
-          settingsControllerProvider.overrideWith(() => controller),
-        ],
-        child: const _SettingsTestApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Downloads'));
-    await tester.pumpAndSettle();
-    const message = 'This setting takes effect after restarting the app';
-    expect(find.text(message), findsNothing);
-    final port = find.byKey(const ValueKey('bt-listen-port-input'));
-    await tester.ensureVisible(port);
-    await tester.pumpAndSettle();
-    await tester.enterText(port, '6881');
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text(message), findsNothing);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(message), findsOneWidget);
-    expect(tester.widget<AppToastContent>(find.byType(AppToastContent)).type, AppToastType.info);
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
-    controller.btRestartRequired = false;
-    final seedRatio = find.byKey(const ValueKey('bt-seed-ratio-input'));
-    await tester.ensureVisible(seedRatio);
-    await tester.enterText(seedRatio, '2');
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pumpAndSettle();
-    expect(find.text(message), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('settings FTP connections save into the FTP protocol config', (WidgetTester tester) async {
@@ -2502,91 +2445,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tracker subscriptions allow adding and deleting a custom URL', (WidgetTester tester) async {
-    await _setTestSize(tester, const Size(1024, 900));
-    final settingsController = FakeSettingsController();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appRuntimeControllerProvider.overrideWith(FakeRuntimeController.new),
-          appPlatformControllerProvider.overrideWith(FakePlatformController.new),
-          settingsControllerProvider.overrideWith(() => settingsController),
-        ],
-        child: const _SettingsTestApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Downloads'));
-    await tester.pumpAndSettle();
-    final add = find.byKey(const ValueKey('add-tracker-subscription'));
-    await tester.ensureVisible(add);
-    await tester.pumpAndSettle();
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    final dialog = find.byType(shad.AlertDialog);
-    await tester.enterText(
-      find.descendant(of: dialog, matching: find.byType(AppTextField)),
-      'https://my.example/trackers.txt',
-    );
-    await tester.tap(find.descendant(of: dialog, matching: find.text('Save')));
-    await tester.pumpAndSettle();
-    expect(settingsController.state.requireValue.config.protocolConfig.bt.trackerSubscribeUrls, [
-      'https://my.example/trackers.txt',
-    ]);
-    expect(find.text('https://my.example/trackers.txt'), findsOneWidget);
-    expect(find.byKey(const ValueKey('edit-settings-list-https://my.example/trackers.txt')), findsNothing);
-    final delete = find.byKey(const ValueKey('delete-settings-list-https://my.example/trackers.txt'));
-    await tester.ensureVisible(delete);
-    await tester.pumpAndSettle();
-    await tester.tap(delete);
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(shad.AlertDialog), matching: find.text('Delete')));
-    await tester.pumpAndSettle();
-    expect(settingsController.state.requireValue.config.protocolConfig.bt.trackerSubscribeUrls, isEmpty);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('tracker update button keeps its loading indicator circular', (WidgetTester tester) async {
-    await _setTestSize(tester, const Size(1024, 900));
-    final runtimeController = PendingTrackerRuntimeController();
-    final settingsController = StaticSettingsController();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appRuntimeControllerProvider.overrideWith(() => runtimeController),
-          appPlatformControllerProvider.overrideWith(FakePlatformController.new),
-          settingsControllerProvider.overrideWith(() => settingsController),
-        ],
-        child: const _SettingsTestApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Downloads'));
-    await tester.pumpAndSettle();
-
-    final updateButton = find.byKey(const ValueKey('tracker-update-button'));
-    await tester.ensureVisible(updateButton);
-    await tester.pumpAndSettle();
-    final sectionScrollView = find.byKey(const ValueKey('settings-section-scroll-view'));
-    final sectionScrollable = find.descendant(of: sectionScrollView, matching: find.byType(Scrollable)).first;
-    final offsetBeforeUpdate = tester.state<ScrollableState>(sectionScrollable).position.pixels;
-    expect(offsetBeforeUpdate, greaterThan(0));
-    await tester.tap(updateButton);
-    await tester.pump();
-
-    final progress = find.descendant(of: updateButton, matching: find.byType(shad.CircularProgressIndicator));
-    expect(progress, findsOneWidget);
-    expect(tester.getSize(progress), const Size.square(14));
-    expect(find.descendant(of: updateButton, matching: find.text('Update')), findsOneWidget);
-
-    runtimeController.completeTrackerUpdate();
-    await tester.pumpAndSettle();
-    expect(settingsController.reloadCalls, 1);
-    expect(settingsController.lastReloadShowLoading, isFalse);
-    expect(tester.state<ScrollableState>(sectionScrollable).position.pixels, closeTo(offsetBeforeUpdate, 0.01));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('loading button preserves its content dimensions', (WidgetTester tester) async {
     var loading = false;
     late StateSetter setButtonState;
@@ -2619,47 +2477,6 @@ void main() {
 
     expect(tester.getSize(button), idleSize);
     expect(find.descendant(of: button, matching: find.byType(shad.CircularProgressIndicator)), findsOneWidget);
-  });
-
-  testWidgets('failed tracker update reloads subscription statuses without resetting the settings page', (
-    WidgetTester tester,
-  ) async {
-    await _setTestSize(tester, const Size(1024, 900));
-    final runtimeController = FailingTrackerRuntimeController();
-    final settingsController = StaticSettingsController();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appRuntimeControllerProvider.overrideWith(() => runtimeController),
-          appPlatformControllerProvider.overrideWith(FakePlatformController.new),
-          settingsControllerProvider.overrideWith(() => settingsController),
-        ],
-        child: const _SettingsTestApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Downloads'));
-    await tester.pumpAndSettle();
-
-    final updateButton = find.byKey(const ValueKey('tracker-update-button'));
-    await tester.ensureVisible(updateButton);
-    await tester.pumpAndSettle();
-    final sectionScrollView = find.byKey(const ValueKey('settings-section-scroll-view'));
-    final sectionScrollable = find.descendant(of: sectionScrollView, matching: find.byType(Scrollable)).first;
-    final offsetBeforeUpdate = tester.state<ScrollableState>(sectionScrollable).position.pixels;
-
-    await tester.tap(updateButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(settingsController.reloadCalls, 1);
-    expect(tester.state<ScrollableState>(sectionScrollable).position.pixels, closeTo(offsetBeforeUpdate, 0.01));
-    expect(find.descendant(of: updateButton, matching: find.byType(shad.CircularProgressIndicator)), findsNothing);
-    expect(find.byKey(const ValueKey('app-toast-content')), findsOneWidget);
-    expect(find.textContaining('tracker update failed'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
   });
 
   testWidgets('settings list add buttons align responsively', (WidgetTester tester) async {
@@ -3177,15 +2994,6 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('create-task-proxy-scheme')), findsNothing);
 
-    expect(find.byKey(const ValueKey('create-task-auto-extract')), findsOneWidget);
-    final bitTorrentTab = find.text('BitTorrent');
-    await tester.ensureVisible(bitTorrentTab);
-    await tester.pumpAndSettle();
-    await tester.tap(bitTorrentTab);
-    await tester.pump();
-    expect(find.byKey(const ValueKey('create-task-auto-extract')), findsNothing);
-    await tester.tap(find.text('HTTP'));
-    await tester.pump();
     expect(find.byKey(const ValueKey('create-task-auto-extract')), findsOneWidget);
 
     final advancedContent = tester.widget<Padding>(find.byKey(const ValueKey('create-task-advanced-content')));
@@ -3998,15 +3806,6 @@ void main() {
     expect(_taskRecord(id: 'http-paused', name: 'paused.bin', status: TaskStatus.paused).canUpdateUrl, isTrue);
     expect(_taskRecord(id: 'http-failed', name: 'failed.bin', status: TaskStatus.failed).canUpdateUrl, isTrue);
     expect(_taskRecord(id: 'http-running', name: 'running.bin').canUpdateUrl, isFalse);
-    expect(
-      _taskRecord(
-        id: 'bt-paused',
-        name: 'paused.torrent',
-        status: TaskStatus.paused,
-        protocol: api_task.Protocol.bt,
-      ).canUpdateUrl,
-      isFalse,
-    );
   });
 
   test('task icons follow task type and file extension instead of status', () {
@@ -4029,7 +3828,6 @@ void main() {
       ('book.epub', GopeedIcons.fileEbook),
       ('display.woff2', GopeedIcons.fileFont),
       ('cache.sqlite', GopeedIcons.fileDatabase),
-      ('linux.torrent', GopeedIcons.protocolBt),
     ];
     for (final (name, icon) in extensionCases) {
       expect(
@@ -4040,12 +3838,7 @@ void main() {
     }
 
     expect(_taskRecord(id: 'folder', name: 'Downloads', isFolder: true).icon, GopeedIcons.folder);
-    expect(
-      _taskRecord(id: 'bt-folder', name: 'Linux collection', isFolder: true, protocol: api_task.Protocol.bt).icon,
-      GopeedIcons.folderBt,
-    );
     expect(_taskRecord(id: 'file', name: 'unknown').icon, GopeedIcons.file);
-    expect(_taskRecord(id: 'bt', name: 'unknown', protocol: api_task.Protocol.bt).icon, GopeedIcons.protocolBt);
     expect(_taskRecord(id: 'ed2k', name: 'unknown', protocol: api_task.Protocol.ed2k).icon, GopeedIcons.protocolEd2k);
     final runningIcon = _taskRecord(id: 'running-video', name: 'movie.mp4').icon;
     final failedIcon = _taskRecord(id: 'failed-video', name: 'movie.mp4', status: TaskStatus.failed).icon;
@@ -4777,10 +4570,10 @@ void main() {
   testWidgets('task drawer hides URL editing for non-HTTP tasks', (WidgetTester tester) async {
     await _setTestSize(tester, const Size(900, 700));
     final task = _taskRecord(
-      id: 'bt-details',
-      name: 'paused.torrent',
+      id: 'ed2k-details',
+      name: 'paused.ed2k',
       status: TaskStatus.paused,
-      protocol: api_task.Protocol.bt,
+      protocol: api_task.Protocol.ed2k,
     );
 
     await tester.pumpWidget(
@@ -4996,134 +4789,6 @@ void main() {
     expect(tester.getSize(piecePaint).width, 392);
     // The fixed 252-cell cap fills 9 rows at the default 28-column width.
     expect(tester.getSize(piecePaint).height, closeTo(123.96, 0.1));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('BT statistics show upload, share ratio, and share duration on the second row', (
-    WidgetTester tester,
-  ) async {
-    await _setTestSize(tester, const Size(440, 760));
-    final stats = BtTaskStats(
-      totalPeers: 24,
-      activePeers: 6,
-      connectedSeeders: 4,
-      connectedLeechers: 2,
-      seedBytes: 1536,
-      seedRatio: 1.25,
-      seedTime: 3723,
-      peers: const [],
-      pieceMap: TaskPieceMap.fromStates(const [TaskPieceState.completed, TaskPieceState.pending], pieceSize: 1024),
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [taskStatsProvider.overrideWith((ref, request) async => stats)],
-        child: shad.ShadcnApp(
-          theme: AppTheme.light(),
-          materialTheme: AppTheme.materialLight(),
-          home: TaskStatisticsTab(
-            task: _taskRecord(id: 'bt-statistics', name: 'archive.torrent', protocol: api_task.Protocol.bt),
-            mobile: false,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Downloaded'), findsNothing);
-    expect(find.text('Uploaded'), findsOneWidget);
-    expect(find.text('Share Ratio'), findsOneWidget);
-    expect(find.text('Share Duration'), findsOneWidget);
-    expect(find.text('2 hours'), findsOneWidget);
-
-    final uploadRect = tester.getRect(find.text('Uploaded'));
-    final ratioRect = tester.getRect(find.text('Share Ratio'));
-    final durationRect = tester.getRect(find.text('Share Duration'));
-    expect(uploadRect.top, closeTo(ratioRect.top, 0.01));
-    expect(ratioRect.top, closeTo(durationRect.top, 0.01));
-    expect(uploadRect.center.dx, lessThan(ratioRect.center.dx));
-    expect(ratioRect.center.dx, lessThan(durationRect.center.dx));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('empty peer table keeps its sortable column headers', (WidgetTester tester) async {
-    await _setTestSize(tester, const Size(440, 500));
-    await tester.pumpWidget(
-      shad.ShadcnApp(
-        theme: AppTheme.light(),
-        materialTheme: AppTheme.materialLight(),
-        home: const Padding(
-          padding: EdgeInsets.all(16),
-          child: PeerTable(protocol: PeerTableProtocol.bt, peers: []),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    for (final header in [
-      'Address',
-      'Client',
-      'Protocol',
-      'Speed',
-      'Upload speed',
-      'Pieces',
-      'Progress',
-      'File relevance',
-      'Source',
-    ]) {
-      expect(find.text(header), findsOneWidget);
-    }
-    expect(find.text('No connections'), findsNothing);
-    expect(find.byType(Scrollbar), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('peer table displays the remote completion percentage', (WidgetTester tester) async {
-    await _setTestSize(tester, const Size(1024, 500));
-    await tester.pumpWidget(
-      shad.ShadcnApp(
-        theme: AppTheme.light(),
-        materialTheme: AppTheme.materialLight(),
-        home: const Padding(
-          padding: EdgeInsets.all(16),
-          child: PeerTable(
-            protocol: PeerTableProtocol.bt,
-            peers: [
-              TaskPeerStats(
-                address: '127.0.0.1:6881',
-                client: 'Gopeed',
-                downloadSpeed: 2048,
-                uploadSpeed: 1024,
-                pieceCount: 3,
-                completion: 0.375,
-                relevance: 0.125,
-                source: 'pex',
-                transport: 'utp',
-              ),
-              TaskPeerStats(
-                address: '127.0.0.2:6881',
-                client: 'Gopeed',
-                downloadSpeed: 1024,
-                uploadSpeed: 512,
-                pieceCount: 8,
-                completion: 1,
-                relevance: 0,
-                source: 'dht',
-                transport: 'tcp',
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Progress'), findsOneWidget);
-    expect(find.text('File relevance'), findsOneWidget);
-    expect(find.text('37.5%'), findsOneWidget);
-    expect(find.text('12.5%'), findsOneWidget);
-    expect(find.text('uTP'), findsOneWidget);
-    expect(find.text('BT'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -6233,22 +5898,6 @@ class FakeRuntimeController extends AppRuntimeController {
   }
 }
 
-class PendingTrackerRuntimeController extends FakeRuntimeController {
-  final _trackerUpdateCompleter = Completer<void>();
-
-  @override
-  Future<void> updateTrackers() => _trackerUpdateCompleter.future;
-
-  void completeTrackerUpdate() => _trackerUpdateCompleter.complete();
-}
-
-class FailingTrackerRuntimeController extends FakeRuntimeController {
-  @override
-  Future<void> updateTrackers() async {
-    throw StateError('tracker update failed');
-  }
-}
-
 class RecordingStartConfigRuntimeController extends AppRuntimeController {
   StartConfig? savedStartConfig;
 
@@ -6329,15 +5978,12 @@ ApiServerState _testApiServerState({
 }
 
 class FakeSettingsController extends SettingsController {
-  bool btRestartRequired = false;
-
   @override
   Future<SettingsState> build() async => SettingsState(config: DownloaderConfig());
 
   @override
-  Future<SettingsSaveResult> save(DownloaderConfig config) async {
+  Future<void> save(DownloaderConfig config) async {
     state = AsyncValue.data(SettingsState(config: config));
-    return SettingsSaveResult(btRestartRequired: btRestartRequired);
   }
 }
 

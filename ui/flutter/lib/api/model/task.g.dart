@@ -46,7 +46,6 @@ const _$StatusEnumMap = {
 
 const _$ProtocolEnumMap = {
   Protocol.http: 'http',
-  Protocol.bt: 'bt',
   Protocol.ed2k: 'ed2k',
   Protocol.hls: 'hls',
   Protocol.ftp: 'ftp',

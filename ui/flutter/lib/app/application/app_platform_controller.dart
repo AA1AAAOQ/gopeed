@@ -234,10 +234,6 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
   Future<void> _initDesktopIntegrations() async {
     try {
       registerUrlScheme('gopeed');
-      final runtime = ref.read(appRuntimeControllerProvider).value;
-      if (runtime?.downloaderConfig.extra.defaultBtClient == true) {
-        registerDefaultTorrentClient();
-      }
     } catch (error, stackTrace) {
       logger.w('register scheme failed', error, stackTrace);
     }

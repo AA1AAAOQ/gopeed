@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/GopeedLab/gopeed/internal/fetcher"
-	btProtocol "github.com/GopeedLab/gopeed/internal/protocol/bt"
 	httpProtocol "github.com/GopeedLab/gopeed/internal/protocol/http"
 	"github.com/GopeedLab/gopeed/pkg/base"
 )
@@ -166,13 +165,13 @@ func TestProtocolConfigInitializesCurrentSchema(t *testing.T) {
 }
 
 func TestProtocolConfigDoesNotImportOldExtraSettings(t *testing.T) {
-	d := NewDownloader(&DownloaderConfig{StorageDir: t.TempDir(), TempDir: t.TempDir(), FetchManagers: []fetcher.FetcherManager{&btProtocol.FetcherManager{}}})
+	d := NewDownloader(&DownloaderConfig{StorageDir: t.TempDir(), TempDir: t.TempDir(), FetchManagers: []fetcher.FetcherManager{&counterManager{}}})
 	d.cfg.DownloaderStoreConfig = &base.DownloaderStoreConfig{
 		Extra: map[string]any{
 			"githubMirror": "obsolete invalid value",
-			"bt":           map[string]any{"customTrackers": []string{"udp://old.example:80/announce"}, "autoUpdateTrackers": true},
+			"counter":      map[string]any{"writable": 999},
 		},
-		ProtocolConfig: map[string]any{"bt": map[string]any{"autoUpdateTrackers": false, "listenPort": 6881}},
+		ProtocolConfig: map[string]any{"counter": map[string]any{"writable": 21}},
 	}
 	if err := d.storage.Setup([]string{bucketConfig}); err != nil {
 		t.Fatal(err)
@@ -184,17 +183,15 @@ func TestProtocolConfigDoesNotImportOldExtraSettings(t *testing.T) {
 	if !d.cfg.GithubMirror.Enabled || len(d.cfg.GithubMirror.Mirrors) != 4 {
 		t.Fatal("missing root mirror config must use new defaults")
 	}
-	value, err := d.readProtocolConfig("bt")
+	value, err := d.readProtocolConfig("counter")
 	if err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(value)
 	var cfg struct {
-		ListenPort         int      `json:"listenPort"`
-		AutoUpdateTrackers bool     `json:"autoUpdateTrackers"`
-		CustomTrackers     []string `json:"customTrackers"`
+		Writable int `json:"writable"`
 	}
-	if err := json.Unmarshal(raw, &cfg); err != nil || cfg.ListenPort != 6881 || cfg.AutoUpdateTrackers || len(cfg.CustomTrackers) != 0 {
+	if err := json.Unmarshal(raw, &cfg); err != nil || cfg.Writable != 21 {
 		t.Fatalf("old extra settings affected protocol config: %s %v", raw, err)
 	}
 }

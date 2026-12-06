@@ -270,15 +270,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
     }
   }
 
-  Future<void> updateTrackers() async {
-    final service = ref.read(gopeedServiceProvider);
-    try {
-      await service.triggerProtocolJob('bt', 'update-trackers');
-    } finally {
-      replaceDownloaderConfig(await service.getConfig());
-    }
-  }
-
   Future<String> _defaultDownloadDir() async {
     // An unknown directory stays empty: the config is sent to the backend, and
     // a relative path would point at the backend working directory.

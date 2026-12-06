@@ -46,8 +46,6 @@ class ChecksumOption {
 @JsonSerializable(explicitToJson: true)
 class OptsExtraHttp {
   int connections;
-  bool? autoTorrent;
-  bool? deleteTorrentAfterDownload;
   bool? autoExtract;
   String archivePassword;
   bool deleteAfterExtract;
@@ -55,8 +53,6 @@ class OptsExtraHttp {
 
   OptsExtraHttp({
     this.connections = 0,
-    this.autoTorrent,
-    this.deleteTorrentAfterDownload,
     this.autoExtract,
     this.archivePassword = '',
     this.deleteAfterExtract = false,
@@ -73,16 +69,12 @@ class OptsExtraHttp {
 @JsonSerializable()
 class OptsExtraFtp {
   int connections;
-  bool? autoTorrent;
-  bool? deleteTorrentAfterDownload;
   bool? autoExtract;
   String archivePassword;
   bool deleteAfterExtract;
 
   OptsExtraFtp({
     this.connections = 0,
-    this.autoTorrent,
-    this.deleteTorrentAfterDownload,
     this.autoExtract,
     this.archivePassword = '',
     this.deleteAfterExtract = false,

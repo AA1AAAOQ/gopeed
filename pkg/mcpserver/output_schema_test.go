@@ -11,7 +11,6 @@ import (
 	"github.com/GopeedLab/gopeed/internal/fetcher"
 	"github.com/GopeedLab/gopeed/pkg/base"
 	"github.com/GopeedLab/gopeed/pkg/download"
-	"github.com/GopeedLab/gopeed/pkg/protocol/bt"
 	"github.com/GopeedLab/gopeed/pkg/protocol/ed2k"
 	phttp "github.com/GopeedLab/gopeed/pkg/protocol/http"
 	"github.com/google/jsonschema-go/jsonschema"
@@ -89,7 +88,6 @@ func TestToolOutputSchemasPreserveDynamicValues(t *testing.T) {
 		{"unavailable", nil},
 		{"typed nil", (*fetcher.Stats)(nil)},
 		{"http", &fetcher.Stats{Snapshot: &phttp.Stats{Connections: []*phttp.StatsConnection{{Downloaded: 123}}}}},
-		{"bittorrent", &fetcher.Stats{Snapshot: &bt.StatsSnapshot{}, Runtime: &bt.StatsRuntime{}}},
 		{"ed2k", &fetcher.Stats{Snapshot: &ed2k.StatsSnapshot{}, Runtime: &ed2k.StatsRuntime{}}},
 		{"restored snapshot", &fetcher.Stats{Snapshot: json.RawMessage(`{"segmentsTotal":3,"segmentsDone":2,"segmentsFailed":0}`)}},
 		{"empty object", map[string]any{}},
@@ -106,7 +104,7 @@ func TestToolOutputSchemasPreserveDynamicValues(t *testing.T) {
 
 	// Output extras can be empty, null, or extension-specific. In particular,
 	// they need not satisfy the required settings in the download input schema.
-	for _, extra := range []any{nil, map[string]any{}, &phttp.ReqExtra{}, &bt.ReqExtra{},
+	for _, extra := range []any{nil, map[string]any{}, &phttp.ReqExtra{},
 		map[string]any{"custom": []any{true, nil, 42}}, "custom value"} {
 		req := &base.Request{URL: "https://example.com/file", Extra: extra}
 		res := &base.Resource{Files: []*base.FileInfo{{Name: "file", Req: req}}}

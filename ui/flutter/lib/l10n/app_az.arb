@@ -29,7 +29,6 @@
   "downloadLink": "Endirmə Keçidi",
   "downloadLinkValid": "Zəhmət olmasa endirmə keçidini daxil edin",
   "downloadLinkHit": "Zəhmət olmasa endirmə keçidini daxil edin, hər sətirdə bir dənə@append",
-  "downloadLinkHitDesktop": ", və ya torrent faylını birbaşa buraya sürükləyin",
   "download": "Endir",
   "noFileSelected": "Davam etmək üçün ən azı bir fayl seçin",
   "noStoragePermission": "Yaddaş icazəsi tələb olunur",
@@ -54,8 +53,6 @@
   "maxRunning": "Paralel Endirmələr",
   "defaultDirectDownload": "Standart olaraq Birbaşa Endirmə",
   "autoStartTasks": "Başlanğıcda tamamlanmamış tapşırıqları avtomatik başlat",
-  "autoTorrentEnable": ".torrent fayllarından avtomatik BT tapşırığı yarat",
-  "autoTorrentDeleteAfterDownload": "BT tapşırığı yaradıldıqdan sonra .torrent faylını sil",
   "autoDeleteMissingFileTasks": "Faylı tapılmayan tapşırıqları avtomatik sil",
   "items": "{count} element",
   "@items": {
@@ -65,13 +62,10 @@
       }
     }
   },
-  "subscribeTracker": "Trackerə Abunə Ol",
   "subscribeFail": "Abunəlik alınmadı, şəbəkəni yoxlayın və ya sonra yenidən cəhd edin",
   "update": "Yenilə",
   "updateDaily": "Gündəlik yenilə",
   "lastUpdate": "Son yenilənmə: @time",
-  "addTracker": "Tracker Əlavə Et",
-  "addTrackerHit": "Zəhmət olmasa tracker server ünvanını daxil edin, hər sətirdə bir dənə",
   "ui": "İnterfeys",
   "theme": "Tema",
   "themeSystem": "Sistem",
@@ -168,13 +162,6 @@
   "launchAtStartup": "Başlanğıcda İşə Sal",
   "runAsMenubarApp": "Menyu Çubuğu Tətbiqi kimi İşlə",
   "runAsMenubarAppDesc": "Dock ikonasını gizlət və yalnız menyu çubuğunda işlə",
-  "seedConfig": "Seed Parametrləri",
-  "seedKeep": "Əl ilə dayandırılana qədər seed etməyə davam et",
-  "seedRatio": "Seed nisbəti",
-  "seedTime": "Seed müddəti (dəqiqə)",
-  "enableDht": "DHT-ni aktivləşdir",
-  "enablePex": "PEX-i aktivləşdir",
-  "setAsDefaultBtClient": "Standart BT müştərisi kimi təyin et",
   "taskDetail": "Tapşırıq Detalları",
   "taskName": "Tapşırığın Adı",
   "taskUrl": "Tapşırığın URL-i",
@@ -385,13 +372,7 @@
   "publicDownloadsDescription": "Silindikdən sonra faylları saxlayır; əlçatanlıq Android cihazından asılıdır",
   "downloadsDirectoryUnavailable": "Gopeed bu cihazda Download/Gopeed qovluğuna yaza bilmir",
   "enterValue": "Dəyəri daxil edin",
-  "trackers": "Tracker-lər",
-  "oneTrackerPerLine": "Hər sətirdə bir tracker URL-i",
   "pasteDownloadLinks": "HTTP, HTTPS və ya MAGNET keçidlərini yapışdırın, ya da bura torrent faylı buraxın",
-  "unableReadTorrent": "Torrent faylı oxuna bilmədi: {error}",
-  "torrentOnly": "Yalnız .torrent faylları dəstəklənir",
-  "torrentDataEmpty": "Torrent fayl məlumatı boşdur",
-  "torrentPathUnavailable": "Torrent fayl yoluna giriş mümkün olmadı",
   "selectAtLeastOneFile": "Ən azı bir fayl seçin",
   "resolvedFiles": "Fayl siyahısı",
   "waitingToResolve": "Təhlil gözlənilir",
@@ -416,12 +397,7 @@
   "retryingCount": "Yenidən cəhd edilir · {count}-ci cəhd",
   "pieceStatus": "Parça Vəziyyəti",
   "peers": "Peer-lər",
-  "seeders": "Seed edənlər",
-  "leechers": "Endirənlər",
   "downloadedAmount": "Endirilib",
-  "uploadedAmount": "Yüklənib",
-  "shareRatio": "Paylaşım Nisbəti",
-  "shareDuration": "Paylaşım Müddəti",
   "connectedPeers": "{count} Peer qoşulub",
   "active": "Aktiv",
   "completedPieces": "Tamamlanmış Parçalar",
@@ -556,11 +532,6 @@
       "path": {}
     }
   },
-  "@unableReadTorrent": {
-    "placeholders": {
-      "error": {}
-    }
-  },
   "@resolvedFileCount": {
     "placeholders": {
       "count": {
@@ -663,13 +634,6 @@
   "mcpRequiresTcp": "Agent əlaqə təlimatları API protokolu TCP olduqda mövcuddur.",
   "emptyTaskCreateHint": "Endirməyə başlamaq üçün {action} düyməsinə klikləyin",
   "emptyStateRetryHint": "Yenidən cəhd etmək üçün {action} düyməsinə klikləyin",
-  "addTrackerSubscription": "Tracker abunəliyi əlavə et",
-  "trackerSubscriptionUrl": "Abunəlik URL-i",
-  "trackerSubscriptionFetchSuccess": "Uğurlu",
-  "trackerSubscriptionFetchFailed": "Uğursuz",
-  "trackerSubscriptionUpdateStatus": "Yeniləmə statusu",
-  "trackerSubscriptionTrackerCount": "Tracker sayı",
-  "trackerSubscriptionNotUpdated": "Hələ yenilənməyib",
   "actions": "Əməliyyatlar",
   "taskGroupDeleteImpact": "{taskCount} endirməyə və {fileCount} fayla təsir edir.",
   "runInBackground": "Arxa planda",

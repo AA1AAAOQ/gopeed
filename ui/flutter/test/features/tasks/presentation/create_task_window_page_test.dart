@@ -433,8 +433,6 @@ void main() {
         path: 'D:/Downloads',
         extra: OptsExtraHttp(
           connections: 12,
-          autoTorrent: true,
-          deleteTorrentAfterDownload: true,
           autoExtract: true,
           archivePassword: 'archive-password',
           deleteAfterExtract: true,
@@ -492,8 +490,6 @@ void main() {
     expect(_fieldText(tester, 'create-task-proxy-password'), 'proxy-password');
     expect(_fieldText(tester, 'create-task-archive-password'), 'archive-password');
     expect(find.byKey(const ValueKey('create-task-skip-verify-cert')), findsOneWidget);
-    expect(find.byKey(const ValueKey('create-task-auto-torrent')), findsOneWidget);
-    expect(find.byKey(const ValueKey('create-task-delete-torrent')), findsOneWidget);
     expect(find.byKey(const ValueKey('create-task-auto-extract')), findsOneWidget);
     expect(find.byKey(const ValueKey('create-task-delete-after-extract')), findsOneWidget);
 
@@ -627,8 +623,6 @@ void main() {
     expect(submitted?.opts?.size, 1234);
     final options = OptsExtraHttp.fromJson(submitted?.opts?.extra! as Map<String, dynamic>);
     expect(options.connections, 12);
-    expect(options.autoTorrent, isTrue);
-    expect(options.deleteTorrentAfterDownload, isTrue);
     expect(options.autoExtract, isTrue);
     expect(options.archivePassword, 'archive-password');
     expect(options.deleteAfterExtract, isTrue);
@@ -698,7 +692,7 @@ void main() {
     final histories = <String>[
       'https://example.com/alpha.zip',
       'https://example.com/beta.iso',
-      'magnet:?xt=urn:btih:gamma',
+      'https://example.com/gamma.bin',
     ];
     String? removedHistory;
     var cleared = false;
@@ -738,7 +732,7 @@ void main() {
     );
     final alphaItem = find.byKey(const ValueKey('create-history-item-https://example.com/alpha.zip'));
     final betaItem = find.byKey(const ValueKey('create-history-item-https://example.com/beta.iso'));
-    final gammaItem = find.byKey(const ValueKey('create-history-item-magnet:?xt=urn:btih:gamma'));
+    final gammaItem = find.byKey(const ValueKey('create-history-item-https://example.com/gamma.bin'));
     expect(alphaItem, findsOneWidget);
     expect(betaItem, findsOneWidget);
     expect(gammaItem, findsOneWidget);
@@ -1762,7 +1756,7 @@ void _ftpTests() {
     expect(createOptions.containsKey('tls'), isFalse);
   });
 
-  testWidgets('an ftp .torrent link restores its TLS mode and is not treated as BitTorrent', (tester) async {
+  testWidgets('an ftp .torrent link restores its TLS mode', (tester) async {
     CreateTaskBatch? submitted;
     final config = DownloaderConfig(downloadDir: '/downloads')..extra.defaultDirectDownload = true;
     final registry = CapabilityRegistry(createAppCapabilityCodecs())
@@ -1788,9 +1782,8 @@ void _ftpTests() {
     expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('Implicit TLS (FTPS)')), findsOneWidget);
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
-    // The HTTP tab holds the certificate and post-download switches FTP uses; trackers stay hidden.
+    // The advanced section holds the certificate and post-download switches FTP uses.
     expect(find.byKey(const ValueKey('create-task-skip-verify-cert')), findsOneWidget);
-    expect(find.text('Trackers'), findsNothing);
     // Checksum verification is HTTP only, so an FTP link does not offer it.
     expect(find.byKey(const ValueKey('create-task-checksum-expected')), findsNothing);
 

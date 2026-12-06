@@ -2,11 +2,9 @@ package rest
 
 import (
 	"bytes"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,57 +15,16 @@ import (
 	"github.com/GopeedLab/gopeed/pkg/base"
 	"github.com/GopeedLab/gopeed/pkg/download"
 	"github.com/GopeedLab/gopeed/pkg/rest/model"
-	"github.com/anacrolix/torrent"
-	"github.com/anacrolix/torrent/bencode"
-	"github.com/anacrolix/torrent/metainfo"
 )
 
-func TestResolveMagnetAgainAfterRelease(t *testing.T) {
-	seedConfig := torrent.TestingConfig(t)
-	seedConfig.DisableUTP = true
-	seedConfig.DisableIPv6 = true
-	seedConfig.DisableWebtorrent = true
-	seedConfig.Seed = true
-	seedConfig.KeepAliveTimeout = time.Minute
-	seedConfig.MaxAllocPeerRequestDataPerConn = 1 << 20
-	const payload = "magnet preview test"
-	path := filepath.Join(seedConfig.DataDir, "preview.txt")
-	if err := os.WriteFile(path, []byte(payload), 0600); err != nil {
-		t.Fatal(err)
-	}
-	info := metainfo.Info{PieceLength: 16 * 1024}
-	if err := info.BuildFromFilePath(path); err != nil {
-		t.Fatal(err)
-	}
-	infoBytes, err := bencode.Marshal(info)
-	if err != nil {
-		t.Fatal(err)
-	}
-	meta := &metainfo.MetaInfo{InfoBytes: infoBytes}
-	seed, err := torrent.NewClient(seedConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer seed.Close()
-	if _, err := seed.AddTorrent(meta); err != nil {
-		t.Fatal(err)
-	}
-	addr := seed.ListenAddrs()[0].(*net.TCPAddr)
-	var peer [6]byte
-	copy(peer[:4], addr.IP.To4())
-	binary.BigEndian.PutUint16(peer[4:], uint16(addr.Port))
-	// A re-added torrent must find the peer before the old announce interval expires.
-	trackerBody, err := bencode.Marshal(map[string]any{"interval": 3600, "peers": string(peer[:])})
-	if err != nil {
-		t.Fatal(err)
-	}
-	tracker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write(trackerBody)
+func TestResolveAgainAfterRelease(t *testing.T) {
+	const payload = "resolve preview test"
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", fmt.Sprint(len(payload)))
+		_, _ = w.Write([]byte(payload))
 	}))
-	defer tracker.Close()
-	meta.Announce = tracker.URL
-	magnet := meta.Magnet(nil, &info).String()
-	body, err := json.Marshal(model.ResolveTask{Req: &base.Request{URL: magnet}})
+	defer source.Close()
+	body, err := json.Marshal(model.ResolveTask{Req: &base.Request{URL: source.URL + "/preview.txt"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,14 +34,6 @@ func TestResolveMagnetAgainAfterRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer Stop()
-	config, err := Downloader.GetConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-	config.ProtocolConfig["bt"] = map[string]any{"disableDht": true, "autoUpdateTrackers": false}
-	if err := Downloader.PutConfig(config); err != nil {
-		t.Fatal(err)
-	}
 	client := &http.Client{Timeout: 5 * time.Second}
 	request := func(method, path string, body []byte) json.RawMessage {
 		t.Helper()
@@ -111,7 +60,7 @@ func TestResolveMagnetAgainAfterRelease(t *testing.T) {
 		t.Helper()
 		raw := request(http.MethodPost, "/resolve", body)
 		var result download.ResolveResult
-		if err := json.Unmarshal(raw, &result); err != nil || result.ID == "" || result.Res == nil || result.Res.Hash != meta.HashInfoBytes().HexString() {
+		if err := json.Unmarshal(raw, &result); err != nil || result.ID == "" || result.Res == nil {
 			t.Fatalf("unexpected resolved resource: %s", raw)
 		}
 		return result.ID
@@ -140,7 +89,7 @@ func TestResolveMagnetAgainAfterRelease(t *testing.T) {
 			t.Fatalf("download failed: %v", event.Err)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("download did not finish after resolving the magnet again")
+		t.Fatal("download did not finish after resolving the resource again")
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "preview.txt"))
 	if err != nil || string(data) != payload {

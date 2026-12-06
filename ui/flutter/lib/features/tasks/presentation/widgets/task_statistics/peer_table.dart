@@ -8,9 +8,9 @@ import '../../../../../core/utils/byte_size_formatter.dart';
 import '../../../../../shared/theme/app_palette.dart';
 import '../../../../../l10n/l10n.dart';
 
-enum PeerTableProtocol { bt, ed2k }
+enum PeerTableProtocol { ed2k }
 
-enum _PeerSortColumn { address, client, transport, downloadSpeed, uploadSpeed, pieces, completion, relevance, source }
+enum _PeerSortColumn { address, client, transport, downloadSpeed, uploadSpeed, pieces, source }
 
 class PeerTable extends StatefulWidget {
   const PeerTable({super.key, required this.protocol, required this.peers});
@@ -26,7 +26,7 @@ class _PeerTableState extends State<PeerTable> {
   static const _headerHeight = 40.0;
   static const _rowHeight = 38.0;
 
-  double get _tableWidth => widget.protocol == PeerTableProtocol.bt ? 1070 : 870;
+  static const _tableWidth = 870;
 
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
@@ -98,10 +98,6 @@ class _PeerTableState extends State<PeerTable> {
     _header(context.l10n.speed, _PeerSortColumn.downloadSpeed, 120),
     _header(context.l10n.uploadSpeed, _PeerSortColumn.uploadSpeed, 120),
     _header(context.l10n.pieces, _PeerSortColumn.pieces, 100),
-    if (widget.protocol == PeerTableProtocol.bt) ...[
-      _header(context.l10n.progress, _PeerSortColumn.completion, 100),
-      _header(context.l10n.fileRelevance, _PeerSortColumn.relevance, 100),
-    ],
     _header(context.l10n.source, _PeerSortColumn.source, 120),
   ];
 
@@ -157,8 +153,6 @@ class _PeerTableState extends State<PeerTable> {
       _PeerSortColumn.downloadSpeed => a.downloadSpeed.compareTo(b.downloadSpeed),
       _PeerSortColumn.uploadSpeed => a.uploadSpeed.compareTo(b.uploadSpeed),
       _PeerSortColumn.pieces => a.pieceCount.compareTo(b.pieceCount),
-      _PeerSortColumn.completion => (a.completion ?? -1).compareTo(b.completion ?? -1),
-      _PeerSortColumn.relevance => (a.relevance ?? -1).compareTo(b.relevance ?? -1),
       _PeerSortColumn.source => a.source.compareTo(b.source),
     };
     return _ascending ? result : -result;
@@ -182,14 +176,10 @@ class _PeerRow extends StatelessWidget {
         children: [
           _cell(context, peer.address, 180),
           _cell(context, peer.client, 150),
-          _cell(context, _formatProtocol(protocol, peer.transport), 80),
+          _cell(context, _formatProtocol(protocol), 80),
           _cell(context, _formatRate(peer.downloadSpeed), 120),
           _cell(context, _formatRate(peer.uploadSpeed), 120),
           _cell(context, peer.pieceCount.toString(), 100),
-          if (protocol == PeerTableProtocol.bt) ...[
-            _cell(context, _formatPercentage(peer.completion), 100),
-            _cell(context, _formatPercentage(peer.relevance), 100),
-          ],
           _cell(context, peer.source, 120),
         ],
       ),
@@ -215,21 +205,7 @@ class _PeerRow extends StatelessWidget {
 
 String _formatRate(int bytesPerSecond) => bytesPerSecond <= 0 ? '—' : '${_formatBytes(bytesPerSecond)}/s';
 
-String _formatProtocol(PeerTableProtocol protocol, String transport) {
-  if (protocol == PeerTableProtocol.ed2k) return 'ED2K';
-  return switch (transport.toLowerCase()) {
-    'utp' => 'uTP',
-    'webrtc' => 'WebRTC',
-    _ => 'BT',
-  };
-}
-
-String _formatPercentage(double? ratio) {
-  if (ratio == null) return '—';
-  final percentage = ratio.clamp(0.0, 1.0) * 100;
-  final fractionDigits = percentage == percentage.roundToDouble() ? 0 : 1;
-  return '${percentage.toStringAsFixed(fractionDigits)}%';
-}
+String _formatProtocol(PeerTableProtocol protocol) => 'ED2K';
 
 String _formatBytes(int bytes) {
   return ByteSizeFormatter.format(bytes);

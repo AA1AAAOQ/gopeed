@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' hide Column, Expanded, Row;
 
 import '../../../../api/model/resource.dart';
-import '../../../../core/icons/gopeed_icons.dart';
 import '../../../../shared/widgets/app_tooltip.dart';
 import '../../application/pending_download.dart';
 import '../../../../l10n/l10n.dart';
@@ -175,11 +174,7 @@ class _ResolveFileTreeState extends State<ResolveFileTree> {
         child: pending.loading
             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator())
             : Icon(
-                pending.resolveError != null
-                    ? Icons.error_outline
-                    : node.isFolder && pending.isBt
-                    ? GopeedIcons.folderBt
-                    : defaultIcon,
+                pending.resolveError != null ? Icons.error_outline : defaultIcon,
                 size: 18,
                 color: pending.resolveError != null ? palette.error : palette.textSecondary,
               ),

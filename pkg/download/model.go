@@ -9,7 +9,6 @@ import (
 	"github.com/GopeedLab/gopeed/internal/controller"
 	"github.com/GopeedLab/gopeed/internal/fetcher"
 	"github.com/GopeedLab/gopeed/internal/production"
-	"github.com/GopeedLab/gopeed/internal/protocol/bt"
 	"github.com/GopeedLab/gopeed/internal/protocol/ed2k"
 	"github.com/GopeedLab/gopeed/internal/protocol/ftp"
 	"github.com/GopeedLab/gopeed/internal/protocol/hls"
@@ -289,7 +288,6 @@ func (cfg *DownloaderConfig) Init() *DownloaderConfig {
 			new(ftp.FetcherManager),
 			new(hls.FetcherManager),
 			new(http.FetcherManager),
-			new(bt.FetcherManager),
 			new(ed2k.FetcherManager),
 		}
 	}

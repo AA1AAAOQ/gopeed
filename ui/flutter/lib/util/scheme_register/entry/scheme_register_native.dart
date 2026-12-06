@@ -35,47 +35,6 @@ void doUnregisterUrlScheme(String scheme) {
   }
 }
 
-const _torrentRegKey = 'Software\\Classes\\.torrent';
-const _torrentRegValue = 'Gopeed_torrent';
-const _torrentAppRegKey = 'Software\\Classes\\$_torrentRegValue';
-
-/// Register as the system's default torrent client
-/// 1. Register the scheme "magnet"
-/// 2. Register the file type ".torrent"
-void doRegisterDefaultTorrentClient() {
-  if (Util.isWindows()) {
-    doRegisterUrlScheme("magnet");
-
-    final appPath = Platform.resolvedExecutable;
-    final iconPath = '${File(appPath).parent.path}\\data\\flutter_assets\\assets\\tray_icon\\icon.ico';
-    upsertRegistry(_torrentRegKey, '', _torrentRegValue);
-    upsertRegistry(_torrentAppRegKey, '', 'Torrent file');
-    upsertRegistry('$_torrentAppRegKey\\DefaultIcon', '', iconPath);
-    upsertRegistry('$_torrentAppRegKey\\shell\\open\\command', '', '"$appPath" "file:///%1"');
-    return;
-  }
-
-  if (Util.isLinux()) {
-    _installLinuxDesktopEntry(mimeTypes: {'x-scheme-handler/magnet', 'application/x-bittorrent'});
-    _setLinuxDefaultMime('x-scheme-handler/magnet');
-    _setLinuxDefaultMime('application/x-bittorrent');
-  }
-}
-
-void doUnregisterDefaultTorrentClient() {
-  if (Util.isWindows()) {
-    doUnregisterUrlScheme("magnet");
-
-    CURRENT_USER.removeSubkey(_torrentRegKey);
-    CURRENT_USER.removeSubkey(_torrentAppRegKey);
-    return;
-  }
-
-  if (Util.isLinux()) {
-    return;
-  }
-}
-
 void _installLinuxDesktopEntry({required Set<String> mimeTypes}) {
   final applicationsDir = path.join(Platform.environment['HOME'] ?? '', '.local', 'share', 'applications');
   if (applicationsDir.startsWith('.local')) {

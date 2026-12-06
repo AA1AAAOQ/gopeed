@@ -29,18 +29,9 @@ class PendingDownload {
   bool get loading => result == null && resolveError == null;
   bool get isGroup => result != null && result!.id.isEmpty && result!.res.name.trim().isNotEmpty && files.length > 1;
   bool get isFtp => RegExp(r'^(ftps?|ftpes):', caseSensitive: false).hasMatch(request.url.trim());
-  bool get isBt {
-    if (result?.id.isEmpty == true) return false;
-    final url = request.url.trim().toLowerCase();
-    if (url.startsWith('http:') || url.startsWith('https:') || isFtp) return false;
-    return url.startsWith('magnet:') ||
-        url.startsWith('data:application/x-bittorrent;base64,') ||
-        url.split(RegExp(r'[?#]')).first.endsWith('.torrent');
-  }
 
   String get name {
-    if (!isBt &&
-        (!isFtp || result?.res.name.trim().isEmpty == true) &&
+    if ((!isFtp || result?.res.name.trim().isEmpty == true) &&
         result?.id.isNotEmpty == true &&
         files.length == 1 &&
         files.single.name.isNotEmpty) {

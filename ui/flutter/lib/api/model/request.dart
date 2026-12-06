@@ -33,17 +33,6 @@ class ReqExtraHttp {
   Map<String, dynamic> toJson() => _$ReqExtraHttpToJson(this);
 }
 
-@JsonSerializable()
-class ReqExtraBt {
-  List<String> trackers;
-
-  ReqExtraBt({this.trackers = const []});
-
-  factory ReqExtraBt.fromJson(Map<String, dynamic> json) => _$ReqExtraBtFromJson(json);
-
-  Map<String, dynamic> toJson() => _$ReqExtraBtToJson(this);
-}
-
 /// The request extra of an FTP task. It mirrors `pkg/protocol/ftp.ReqExtra`;
 /// [tls] only applies to `ftp://` URLs, because `ftps://` always uses
 /// implicit TLS and `ftpes://` always uses explicit TLS.
