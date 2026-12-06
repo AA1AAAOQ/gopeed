@@ -512,8 +512,7 @@ TaskAssetType _assetType(String name, {required bool isFolder, required api_task
 
   return switch (protocol) {
     api_task.Protocol.ed2k => TaskAssetType.ed2k,
-    api_task.Protocol.bt || api_task.Protocol.hls || api_task.Protocol.http || api_task.Protocol.ftp || null =>
-      TaskAssetType.file,
+    api_task.Protocol.hls || api_task.Protocol.http || api_task.Protocol.ftp || null => TaskAssetType.file,
   };
 }
 

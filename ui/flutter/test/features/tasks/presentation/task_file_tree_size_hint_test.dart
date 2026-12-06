@@ -77,7 +77,7 @@ void main() {
   for (final scenario in [
     (protocol: api.Protocol.http, completed: false),
     (protocol: api.Protocol.http, completed: true),
-    (protocol: api.Protocol.bt, completed: false),
+    (protocol: api.Protocol.ed2k, completed: false),
   ]) {
     testWidgets('file progress stays bounded and respects completion state: $scenario', (tester) async {
       tester.view.physicalSize = const Size(520, 420);

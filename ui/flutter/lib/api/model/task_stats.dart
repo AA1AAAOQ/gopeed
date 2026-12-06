@@ -55,7 +55,7 @@ sealed class TaskStats {
       // FTP stats have the same shape as HTTP stats: one entry per connection.
       Protocol.http || Protocol.ftp => HttpTaskStats.fromJson(snapshot),
       Protocol.ed2k => Ed2kTaskStats.fromJson(snapshot: snapshot, runtime: runtime),
-      Protocol.bt || Protocol.hls || null => null,
+      Protocol.hls || null => null,
     };
   }
 }
